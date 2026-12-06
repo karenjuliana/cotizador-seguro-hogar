@@ -1,0 +1,98 @@
+/*
+ * Estilos de las páginas de DEMOSTRACIÓN (no del componente). Neutros a propósito, para que resalte
+ * la marca del <cotizador-hogar>. El componente no usa nada de aquí: sus estilos salen de los tokens.
+ */
+:root {
+  color-scheme: light;
+  --demo-fondo: #eef0f3;
+  --demo-texto: #1f2328;
+  --demo-suave: #57606a;
+  --demo-borde: #d0d7de;
+  --demo-blanco: #ffffff;
+  --demo-enlace: #0b57d0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--demo-texto);
+  background: var(--demo-fondo);
+}
+body { margin: 0; }
+a { color: var(--demo-enlace); }
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  background: var(--demo-blanco);
+  border-bottom: 1px solid var(--demo-borde);
+}
+.barra__titulo { margin: 0; font-weight: 600; }
+.barra__marcas { display: flex; gap: 0.5rem; }
+.barra__marcas a {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--demo-borde);
+  border-radius: 999px;
+  text-decoration: none;
+}
+.barra__marcas a[aria-current="page"] { background: var(--demo-texto); color: var(--demo-blanco); border-color: var(--demo-texto); }
+.barra__enlace { margin-inline-start: auto; }
+
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+@media (min-width: 60rem) {
+  .demo { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+}
+
+.panel {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--demo-blanco);
+  border: 1px solid var(--demo-borde);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+.panel__titulo { margin: 0.5rem 0 0; font-size: 1rem; }
+.panel__etiqueta { font-weight: 600; }
+.panel__control { width: 100%; min-width: 0; }
+.panel__control, .panel__boton { font: inherit; padding: 0.5rem; border: 1px solid var(--demo-borde); border-radius: 0.375rem; background: var(--demo-blanco); }
+.panel__boton { cursor: pointer; }
+.panel__nota { margin: 0; color: var(--demo-suave); }
+.registro {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  max-height: 18rem;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* Página de comparación: las dos marcas lado a lado */
+.comparar {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 88rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+@media (min-width: 64rem) {
+  .comparar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+
+/* Checkout simulado */
+.checkout {
+  max-width: 32rem;
+  margin: 3rem auto;
+  padding: 1.5rem;
+  background: var(--demo-blanco);
+  border: 1px solid var(--demo-borde);
+  border-radius: 0.5rem;
+}
+.checkout code { overflow-wrap: anywhere; }

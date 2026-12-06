@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Las dos marcas · Cotizador de hogar (demo)</title>
+    <link rel="stylesheet" href="demo/demo.css">
+    <!-- Un archivo de tema por marca, generados desde tokens/ con npm run build:tokens -->
+    <link rel="stylesheet" href="themes/seguros-bolivar.css">
+    <link rel="stylesheet" href="themes/jelpit.css">
+    <script type="module" src="demo/comparar.js"></script>
+  </head>
+  <body>
+    <header class="barra">
+      <p class="barra__titulo">El mismo componente, dos archivos de tokens</p>
+      <a class="barra__enlace" id="volver" href="index.html">Volver a la demo</a>
+    </header>
+    <main class="comparar">
+      <cotizador-hogar marca="seguros-bolivar" endpoint="/api/cotizaciones"></cotizador-hogar>
+      <cotizador-hogar marca="jelpit" endpoint="/api/cotizaciones"></cotizador-hogar>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,166 @@
+{
+  "$description": "Seguros Bolívar · tokens APROXIMADOS a partir de su identidad pública (hojas de estilo de segurosbolivar.com y del sistema de diseño del grupo, revisadas el 6 dic 2026). No llegó el Figma: cuando llegue, se reemplaza este archivo y se corre npm run build:tokens.",
+  "paleta": {
+    "$description": "Primitivos: los colores de la marca tal cual. El componente NUNCA los usa directo; solo a través de los tokens semánticos.",
+    "$type": "color",
+    "verde": {
+      "900": { "$value": "#005833", "$description": "Verde oscuro (hover del botón primario)" },
+      "800": { "$value": "#016D38", "$description": "Verde Bolívar: theme-color del sitio y fondo de .button.primary" },
+      "600": { "$value": "#038450" },
+      "100": { "$value": "#E5F4EE" },
+      "50": { "$value": "#F2F9F6" }
+    },
+    "amarillo": {
+      "400": { "$value": "#FFDA55", "$description": "Botón secundario al pasar el mouse" },
+      "300": { "$value": "#FFE16F", "$description": "Fondo de .button.secondary" }
+    },
+    "gris": {
+      "negro": { "$value": "#1B1B1B" },
+      "600": { "$value": "#5B5B5B" },
+      "500": { "$value": "#757575" },
+      "200": { "$value": "#E1E1E1" },
+      "blanco": { "$value": "#FFFFFF" }
+    },
+    "rojo": {
+      "700": { "$value": "#B5303D", "$description": "Error del sistema de diseño del grupo (sb-ui), tono D200 para que el texto cumpla AA" },
+      "50": { "$value": "#FBEBEC" }
+    },
+    "ambar": {
+      "900": { "$value": "#6B4F00", "$description": "Derivado para que el texto de aviso cumpla AA sobre fondo claro" },
+      "50": { "$value": "#FFF9E5" }
+    },
+    "azul": {
+      "800": { "$value": "#0B56A4" },
+      "50": { "$value": "#E5F2FF" }
+    },
+    "sombra": { "$value": "#1B1B1B29", "$description": "Sombra del sitio (#1b1b1b29)" }
+  },
+  "color": {
+    "$type": "color",
+    "texto": {
+      "principal": { "$value": "{paleta.gris.negro}" },
+      "secundario": { "$value": "{paleta.gris.600}" },
+      "enlace": { "$value": "{paleta.verde.800}" }
+    },
+    "superficie": {
+      "base": { "$value": "{paleta.gris.blanco}", "$description": "Fondo de la tarjeta del formulario" },
+      "sutil": { "$value": "{paleta.verde.50}", "$description": "Fondo de la casilla de autorización y del número de cotización" },
+      "campo": { "$value": "{paleta.gris.blanco}" }
+    },
+    "borde": {
+      "base": { "$value": "{paleta.gris.200}" },
+      "campo": { "$value": "{paleta.gris.500}", "$description": "Contraste 4,6:1 sobre blanco (mínimo 3:1 para controles)" },
+      "campo-hover": { "$value": "{paleta.verde.800}" },
+      "foco": { "$value": "{paleta.verde.800}" }
+    },
+    "accion": {
+      "primario": { "$value": "{paleta.verde.800}" },
+      "primario-hover": { "$value": "{paleta.verde.900}" },
+      "primario-texto": { "$value": "{paleta.gris.blanco}" },
+      "secundario": { "$value": "{paleta.amarillo.300}" },
+      "secundario-hover": { "$value": "{paleta.amarillo.400}" },
+      "secundario-texto": { "$value": "{paleta.verde.800}" }
+    },
+    "control": {
+      "marcado": { "$value": "{paleta.verde.800}", "$description": "Casilla de autorización marcada" }
+    },
+    "encabezado": {
+      "fondo": { "$value": "{paleta.verde.800}" },
+      "texto": { "$value": "{paleta.gris.blanco}" },
+      "marca": { "$value": "{paleta.amarillo.300}", "$description": "Nombre de la marca sobre el encabezado" },
+      "acento": { "$value": "{paleta.amarillo.300}", "$description": "Franja decorativa bajo el encabezado" }
+    },
+    "estado": {
+      "error": { "$value": "{paleta.rojo.700}" },
+      "error-fondo": { "$value": "{paleta.rojo.50}" },
+      "exito": { "$value": "{paleta.verde.800}" },
+      "exito-fondo": { "$value": "{paleta.verde.100}" },
+      "aviso": { "$value": "{paleta.ambar.900}" },
+      "aviso-fondo": { "$value": "{paleta.ambar.50}" },
+      "info": { "$value": "{paleta.azul.800}" },
+      "info-fondo": { "$value": "{paleta.azul.50}" }
+    }
+  },
+  "fuente": {
+    "familia": {
+      "$type": "fontFamily",
+      "texto": {
+        "$value": ["Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+        "$description": "La marca usa su fuente propietaria «bolivar»; Roboto es su equivalente libre (Google Fonts).",
+        "$extensions": { "cotizador-hogar": { "importar": "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" } }
+      },
+      "titulo": {
+        "$value": ["Roboto Condensed", "Arial Narrow", "sans-serif"],
+        "$description": "El sistema de diseño del grupo declara «Bolivar Condensed», con «Roboto Condensed» como respaldo.",
+        "$extensions": { "cotizador-hogar": { "importar": "https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&display=swap" } }
+      }
+    },
+    "peso": {
+      "$type": "fontWeight",
+      "regular": { "$value": 400 },
+      "medio": { "$value": 500 },
+      "negrita": { "$value": 700 },
+      "titulo": { "$value": 700 },
+      "boton": { "$value": 500 }
+    },
+    "tamano": {
+      "$type": "dimension",
+      "xs": { "$value": "0.8125rem" },
+      "sm": { "$value": "0.875rem" },
+      "md": { "$value": "1rem" },
+      "lg": { "$value": "1.25rem" },
+      "xl": { "$value": "1.75rem" }
+    },
+    "interlineado": {
+      "$type": "number",
+      "texto": { "$value": 1.5 },
+      "titulo": { "$value": 1.15 }
+    }
+  },
+  "espacio": {
+    "$type": "dimension",
+    "xxs": { "$value": "0.25rem" },
+    "xs": { "$value": "0.5rem" },
+    "sm": { "$value": "0.75rem" },
+    "md": { "$value": "1rem" },
+    "lg": { "$value": "1.5rem" },
+    "xl": { "$value": "2rem" }
+  },
+  "radio": {
+    "$type": "dimension",
+    "$description": "Bolívar: esquinas rectas y sobrias (6 px en campos, como en su sitio).",
+    "campo": { "$value": "0.375rem" },
+    "boton": { "$value": "0.375rem" },
+    "tarjeta": { "$value": "0.5rem" },
+    "aviso": { "$value": "0.375rem" }
+  },
+  "borde": {
+    "ancho": {
+      "$type": "dimension",
+      "base": { "$value": "1px" },
+      "campo": { "$value": "1px" },
+      "foco": { "$value": "3px" },
+      "acento": { "$value": "0.375rem" }
+    }
+  },
+  "sombra": {
+    "tarjeta": {
+      "$type": "shadow",
+      "$value": { "color": "{paleta.sombra}", "offsetX": "0px", "offsetY": "2px", "blur": "8px", "spread": "0px" }
+    }
+  },
+  "tamano": {
+    "$type": "dimension",
+    "control": { "$value": "3rem", "$description": "Alto mínimo de campos y botones (área táctil de 48 px)" },
+    "casilla": { "$value": "1.25rem" },
+    "icono": { "$value": "1.25rem" },
+    "icono-resultado": { "$value": "3rem" },
+    "contenido-max": { "$value": "40rem", "$description": "Ancho máximo del formulario" },
+    "columna-min": { "$value": "15rem", "$description": "Ancho mínimo de una columna: por debajo, los campos se apilan (móvil primero)" }
+  },
+  "movimiento": {
+    "$type": "duration",
+    "rapido": { "$value": "150ms" },
+    "giro": { "$value": "800ms", "$description": "Una vuelta del indicador de carga" }
+  }
+}
