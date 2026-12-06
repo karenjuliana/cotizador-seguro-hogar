@@ -82,6 +82,20 @@ describe('cliente de la Data Extension LEADS_HOGAR', () => {
     assert.equal(mc.estado.llamadasRowset, 2);
   });
 
+  it('credenciales incorrectas → NO_DISPONIBLE sin insistir: el lead va a la cola, no se pierde', async () => {
+    mc = await iniciarMCSimulado({ rowset: () => OK });
+    const logs = capturaDeLogs();
+    const logger = crearLogger({ destino: logs.destino });
+    const esperas = [];
+    const tokens = crearGestorToken({ urlBase: mc.url, clientId: CREDENCIALES_PRUEBA.id, clientSecret: 'secreto-equivocado', timeoutMs: 2000, logger });
+    const de = crearClienteDE({ urlBase: mc.url, claveDE: 'LEADS_HOGAR', timeoutMs: 2000, tokens, logger, esperar: async (ms) => void esperas.push(ms) });
+    assert.deepEqual(await de.guardar(FILA, { idCotizacion: ID }), { resultado: RESULTADOS_DE.NO_DISPONIBLE, motivo: 'TOKEN_CREDENCIALES' });
+    assert.equal(mc.estado.llamadasRowset, 0, 'sin token no se llama a la Data Extension');
+    assert.equal(mc.estado.llamadasToken, 1, 'unas credenciales rechazadas no se arreglan reintentando');
+    assert.deepEqual(esperas, []);
+    assert.ok(!logs.texto().includes('secreto-equivocado'));
+  });
+
   it('503 → reintenta con espera (0,5 s) y guarda', async () => {
     const { guardar, esperas } = await preparar((n) => (n === 1 ? CAIDO : OK));
     assert.deepEqual(await guardar(), { resultado: RESULTADOS_DE.GUARDADO });

@@ -176,7 +176,7 @@ doble clic) es seguro: termina en la misma fila.
 | `Correo` | `ana@correo.com` | `ana.perez@trabajo.com` |
 | `ValorInmueble` | 250000000 | 300000000 |
 | `FechaAutorizacion` | 6 de diciembre | 7 de diciembre (volvió a marcar la casilla) |
-| `EstadoPago` | `ENLACE_GENERADO` | `PENDIENTE` (nuevo intento de pago) |
+| `EstadoPago` | `ENLACE_GENERADO` | `PENDIENTE` al guardar y, enseguida, el resultado del nuevo pago |
 | `FechaCreacion` | 6 de diciembre | **6 de diciembre** (no cambia: no se envía) |
 | `FechaActualizacion` | 6 de diciembre | 7 de diciembre |
 | Filas de Ana en la DE | **1** | **1** |
@@ -222,8 +222,10 @@ utilidad, se borra.
 - **Si la persona pide suprimir sus datos o revoca la autorización**, no se espera el plazo: se borra su fila (o se
   pone `AutorizacionDatos = false` mientras se tramita) y se da de baja en *All Subscribers* para que no reciba
   más envíos.
-- **Copias en el servidor propio:** el servidor solo guarda datos personales mientras un lead está pendiente de
-  entregarse a SFMC (cifrados), y los borra al entregarlo.
+- **Copias en el servidor propio:** el servidor solo guarda datos personales (cifrados) mientras los necesita:
+  mientras el lead está pendiente de entregarse a SFMC y mientras su pago no termina (para que la persona pueda
+  reintentar el pago sin volver a llenar el formulario). Los borra al generarse el enlace de pago y, si nadie
+  reintenta un pago rechazado, como máximo 24 horas después.
 
 ---
 

@@ -7,7 +7,8 @@
  *   POST {endpoint}
  *     Cabeceras: Content-Type: application/json · Idempotency-Key: <UUID, uno por envío>
  *     Cuerpo:    los campos de `CAMPOS` en src/shared/validation.js, ya normalizados
- *                (valorInmueble como entero, autorizacionDatos: true, marca y utm*).
+ *                (valorInmueble como entero, autorizacionDatos: true, marca y utm*), más el campo
+ *                trampa `CAMPO_TRAMPA` (vacío si lo envía una persona; el servidor lo quita antes de validar).
  *
  *   POST {endpoint}/{idCotizacion}/pago      ← reintenta SOLO el pago (no vuelve a crear el lead)
  *     Cabeceras: las mismas · Cuerpo: {}
@@ -19,7 +20,10 @@
  *     { codigo: 'LEAD_EN_COLA', idCotizacion }        → registro demorado (quedó en la cola de pendientes)
  *     { codigo: 'LEAD_EN_REVISION', idCotizacion }    → la Data Extension lo rechazó (revisión manual)
  *     { codigo: 'ERROR_VALIDACION', errores: { campo: { codigo, mensaje } } } → errores por campo
- *   Cualquier otra cosa (red caída, tiempo agotado, 429, 5xx, JSON inválido) → error de conexión.
+ *     { codigo: 'COTIZACION_VENCIDA', idCotizacion } (410, solo al reintentar el pago) → cotización vencida:
+ *         el servidor ya borró los datos (más de 24 h); la persona vuelve al formulario y cotiza de nuevo.
+ *   Cualquier otra cosa → aviso bajo el formulario: 429 → «espera un momento»; SOLICITUD_INVALIDA o 415
+ *   (solicitud mal formada) → «recarga la página»; red caída, tiempo agotado, 5xx o JSON inválido → conexión.
  *
  * Si la misma petición se repite con la misma Idempotency-Key (doble clic, reintento tras un corte de
  * red), el servidor responde lo mismo sin volver a llamar a Marketing Cloud ni a la pasarela.
@@ -35,8 +39,16 @@ export const ESTADOS = Object.freeze({
   PASARELA_NO_RESPONDE: 'pasarela-no-responde',
   REGISTRO_DEMORADO: 'registro-demorado',
   EN_REVISION: 'en-revision',
+  /** Reintento de pago de una cotización cuyos datos el servidor ya borró (más de 24 h). */
+  COTIZACION_VENCIDA: 'cotizacion-vencida',
   ERROR_CONEXION: 'error-conexion',
 });
+
+/**
+ * Campo trampa (honeypot) contra bots: invisible para las personas, viaja vacío en cada envío. Debe
+ * llamarse igual que `CAMPO_TRAMPA` en src/server/app.js.
+ */
+export const CAMPO_TRAMPA = 'comentarios';
 
 /** Tiempo máximo de espera de una petición al servidor (cubre reintentos y la demora de la pasarela). */
 export const TIEMPO_ESPERA_POR_DEFECTO_MS = 60_000;
@@ -107,7 +119,7 @@ export function urlDePagoSegura(valor) {
 /**
  * Traduce la respuesta del servidor a un estado de pantalla.
  * @param {{ http: number, json: any }} respuesta
- * @returns {{ estado: string, idCotizacion?: string | null, urlPago?: string, errores?: Record<string, string>, motivo?: string }}
+ * @returns {{ estado: string, idCotizacion?: string | null, urlPago?: string, errores?: Record<string, string>, motivo?: 'limite' | 'solicitud' | 'conexion' }}
  */
 export function interpretarRespuesta({ http, json }) {
   const cuerpo = json && typeof json === 'object' ? json : {};
@@ -129,8 +141,14 @@ export function interpretarRespuesta({ http, json }) {
       if (pago.estado === 'RECHAZADO') return { estado: ESTADOS.PAGO_RECHAZADO, idCotizacion };
       return { estado: ESTADOS.PASARELA_NO_RESPONDE, idCotizacion };
     }
-    default:
-      return { estado: ESTADOS.ERROR_CONEXION, motivo: http === 429 ? 'limite' : 'conexion' };
+    case 'COTIZACION_VENCIDA':
+      return { estado: ESTADOS.COTIZACION_VENCIDA, idCotizacion };
+    default: {
+      let motivo = 'conexion';
+      if (http === 429) motivo = 'limite';
+      else if (http === 415 || cuerpo.codigo === 'SOLICITUD_INVALIDA') motivo = 'solicitud';
+      return { estado: ESTADOS.ERROR_CONEXION, motivo };
+    }
   }
 }
 

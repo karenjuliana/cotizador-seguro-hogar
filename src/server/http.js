@@ -1,5 +1,5 @@
 /**
- * Llamadas HTTP del servidor hacia las APIs externas (Marketing Cloud y, en la Fase 4, la pasarela).
+ * Llamadas HTTP del servidor hacia las APIs externas (Marketing Cloud y la pasarela de pago).
  *
  * `postJson` nunca lanza: siempre devuelve un resultado que el llamador puede clasificar
  * (éxito, error del proveedor, tiempo agotado o red caída) para decidir si reintentar.

@@ -16,6 +16,7 @@ export const ESCENARIOS = Object.freeze({
   'pasarela-no-responde': 'Pasarela no responde; el reintento funciona',
   'registro-demorado': 'Marketing Cloud caído: el lead queda en cola',
   'en-revision': 'Marketing Cloud rechaza el registro (400)',
+  'cotizacion-vencida': 'Pago rechazado y, al reintentar, cotización vencida (410)',
   'error-servidor': 'El servidor rechaza un dato (validación en servidor)',
   'sin-conexion': 'Se cae la conexión en el primer intento',
 });
@@ -54,6 +55,8 @@ export function instalarSimulador(escenario, { endpoint = '/api/cotizaciones', a
   /** Idempotency-Key → respuesta ya entregada */
   const respuestas = new Map();
   let intentos = 0;
+  /** Escenario «cotización vencida»: después del 410, la nueva cotización sí funciona. */
+  let yaVencio = false;
 
   window.fetch = async (entrada, opciones = {}) => {
     const url = new URL(typeof entrada === 'string' ? entrada : entrada.url, document.baseURI);
@@ -88,6 +91,14 @@ export function instalarSimulador(escenario, { endpoint = '/api/cotizaciones', a
       case 'registro-demorado':
         demora = 2_500;
         respuesta = { status: 202, cuerpo: { codigo: 'LEAD_EN_COLA', idCotizacion: id } };
+        break;
+      case 'cotizacion-vencida':
+        if (esPago) {
+          yaVencio = true;
+          respuesta = { status: 410, cuerpo: { codigo: 'COTIZACION_VENCIDA', idCotizacion: id } };
+        } else {
+          respuesta = yaVencio ? exito(id) : { status: 200, cuerpo: { codigo: 'LEAD_GUARDADO', idCotizacion: id, pago: { estado: 'RECHAZADO' } } };
+        }
         break;
       case 'en-revision':
         respuesta = { status: 422, cuerpo: { codigo: 'LEAD_EN_REVISION', idCotizacion: id } };

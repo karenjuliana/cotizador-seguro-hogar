@@ -58,7 +58,7 @@ export function crearClienteDE({
   /**
    * Guarda (upsert) una fila. Nunca lanza.
    * @param {import('../shared/data-extension.js').FilaDE} fila
-   * @param {{ idCotizacion: string, origen?: 'peticion' | 'cola' }} contexto solo para los logs
+   * @param {{ idCotizacion: string, origen?: 'peticion' | 'cola' | 'pago' }} contexto solo para los logs
    * @returns {Promise<ResultadoDE>}
    */
   async function guardar(fila, { idCotizacion, origen = 'peticion' }) {

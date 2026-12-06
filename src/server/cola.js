@@ -1,6 +1,7 @@
 /**
  * Proceso de la cola de pendientes: cada `intervaloMs` reenvía a Marketing Cloud los leads que no se
- * pudieron entregar (503 persistente, red caída, tiempo agotado) y hace limpieza del almacén.
+ * pudieron entregar y las actualizaciones de `EstadoPago` que no se pudieron enviar (503 persistente, red
+ * caída, tiempo agotado), y hace limpieza del almacén.
  *
  * - Arranca con una vuelta inmediata: si el servidor se reinició con pendientes, los retoma.
  * - Nunca hay dos vueltas a la vez.
@@ -17,7 +18,7 @@ export const RETENCION_REGISTROS_MS = 30 * 24 * 60 * 60_000;
 
 /**
  * @param {object} opciones
- * @param {{ procesarPendientes(): Promise<{ entregados: number, enRevision: number, pendientes: number }> }} opciones.servicio
+ * @param {{ procesarPendientes(): Promise<{ entregados: number, pagosActualizados: number, enRevision: number, pendientes: number }> }} opciones.servicio
  * @param {ReturnType<typeof import('./almacen.js').abrirAlmacen>} opciones.almacen
  * @param {import('pino').Logger} opciones.logger
  * @param {number} [opciones.intervaloMs]
@@ -31,7 +32,7 @@ export function iniciarCola({ servicio, almacen, logger, intervaloMs = INTERVALO
     enMarcha = true;
     try {
       const resultado = await servicio.procesarPendientes();
-      if (resultado.entregados || resultado.enRevision || resultado.pendientes) {
+      if (resultado.entregados || resultado.pagosActualizados || resultado.enRevision || resultado.pendientes) {
         logger.info({ evento: 'cola.vuelta', ...resultado, ...almacen.resumen() }, 'Vuelta de la cola de pendientes');
       }
       const ahora = reloj();

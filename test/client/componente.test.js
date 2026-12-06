@@ -12,9 +12,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { ESTILOS } from '../../src/client/estilos.js';
-import { escapar, plantilla } from '../../src/client/plantilla.js';
+import { contenidoResultado, escapar, plantilla, RESULTADOS } from '../../src/client/plantilla.js';
 import { formatearPesos } from '../../src/client/formato.js';
-import { ESTADOS, interpretarRespuesta, nuevaClaveIdempotencia, urlReintentoPago } from '../../src/client/servidor.js';
+import { CAMPO_TRAMPA, ESTADOS, interpretarRespuesta, nuevaClaveIdempotencia, urlReintentoPago } from '../../src/client/servidor.js';
 import { construirTemas, marcasConTokens } from '../../scripts/build-tokens.js';
 import { contraste, hexARgb } from '../../scripts/contraste.js';
 import { IDS_MARCA } from '../../src/shared/marcas.js';
@@ -108,6 +108,7 @@ describe('contrato con el servidor → estado de pantalla', () => {
     [{ http: 202, json: { codigo: 'LEAD_EN_COLA', idCotizacion: id } }, ESTADOS.REGISTRO_DEMORADO],
     [{ http: 422, json: { codigo: 'LEAD_EN_REVISION', idCotizacion: id } }, ESTADOS.EN_REVISION],
     [{ http: 400, json: { codigo: 'ERROR_VALIDACION', errores: { correo: { codigo: 'FORMATO', mensaje: 'x' } } } }, ESTADOS.ERROR],
+    [{ http: 410, json: { codigo: 'COTIZACION_VENCIDA', idCotizacion: id } }, ESTADOS.COTIZACION_VENCIDA],
     [{ http: 0, json: null }, ESTADOS.ERROR_CONEXION],
     [{ http: 500, json: { error: 'interno' } }, ESTADOS.ERROR_CONEXION],
     [{ http: 429, json: null }, ESTADOS.ERROR_CONEXION],
@@ -132,6 +133,43 @@ describe('contrato con el servidor → estado de pantalla', () => {
 
   test('429 se distingue para mostrar «espera un momento»', () => {
     assert.equal(interpretarRespuesta({ http: 429, json: null }).motivo, 'limite');
+    assert.equal(interpretarRespuesta({ http: 429, json: { codigo: 'DEMASIADAS_SOLICITUDES' } }).motivo, 'limite');
+  });
+
+  test('solicitud mal formada (415 o SOLICITUD_INVALIDA) → «recarga la página», no «revisa tu conexión»', () => {
+    for (const respuesta of [
+      { http: 415, json: { codigo: 'TIPO_NO_SOPORTADO' } },
+      { http: 400, json: { codigo: 'SOLICITUD_INVALIDA' } },
+    ]) {
+      const r = interpretarRespuesta(respuesta);
+      assert.equal(r.estado, ESTADOS.ERROR_CONEXION);
+      assert.equal(r.motivo, 'solicitud', String(respuesta.http));
+    }
+    assert.equal(interpretarRespuesta({ http: 0, json: null }).motivo, 'conexion');
+    assert.equal(interpretarRespuesta({ http: 503, json: null }).motivo, 'conexion');
+  });
+
+  test('cotización vencida (410): conserva el número de cotización y NO es un error de conexión', () => {
+    const r = interpretarRespuesta({ http: 410, json: { codigo: 'COTIZACION_VENCIDA', idCotizacion: id } });
+    assert.deepEqual(r, { estado: ESTADOS.COTIZACION_VENCIDA, idCotizacion: id });
+  });
+
+  test('cada estado final tiene su panel (título, texto y tono) en la plantilla', () => {
+    const intermedios = [ESTADOS.VACIO, ESTADOS.ERROR, ESTADOS.CARGANDO, ESTADOS.ERROR_CONEXION];
+    for (const estado of Object.values(ESTADOS).filter((e) => !intermedios.includes(e))) {
+      assert.ok(Object.hasOwn(RESULTADOS, estado), `falta el panel de «${estado}»`);
+      assert.ok(RESULTADOS[estado].titulo && RESULTADOS[estado].texto && RESULTADOS[estado].tono, estado);
+    }
+  });
+
+  test('el panel de cotización vencida explica qué pasó y ofrece volver a cotizar', () => {
+    const html = contenidoResultado(ESTADOS.COTIZACION_VENCIDA, { idCotizacion: id });
+    assert.match(html, /venció/);
+    assert.match(html, /24 horas/);
+    assert.match(html, /id="volver-a-cotizar"/);
+    assert.ok(html.includes(id), 'muestra el número de cotización');
+    assert.doesNotMatch(html, /id="reintentar"/, 'reintentar el pago ya no sirve');
+    assert.doesNotMatch(html, /conexión/, 'no es un problema de conexión');
   });
 
   test('clave de idempotencia: UUID v4 distinto en cada envío', () => {
@@ -174,6 +212,26 @@ describe('plantilla y formato', () => {
     });
     const casilla = html.match(/<input type="checkbox"[^>]*>/)[0];
     assert.ok(!/\bchecked\b/.test(casilla));
+  });
+
+  test('el campo trampa (honeypot) va vacío, fuera del teclado y oculto para la vista y el lector de pantalla', () => {
+    const html = plantilla({
+      marca: { id: 'demo', nombre: 'Demo', politicaDatos: { url: 'https://example.com/politica' } },
+      textoLegal: 'Autorizo…',
+      tiposDocumento: ['CC'],
+      ciudades: [],
+      valorMinimo: 1,
+      valorMaximo: 2,
+      utm: { utmSource: '', utmMedium: '', utmCampaign: '' },
+    });
+    const bloque = html.match(/<div class="solo-lectores" aria-hidden="true">[\s\S]*?<\/div>/);
+    assert.ok(bloque, 'el campo trampa está dentro de un contenedor oculto (visual y para lectores)');
+    const campo = bloque[0].match(/<input[^>]*>/)[0];
+    assert.match(campo, new RegExp(`name="${CAMPO_TRAMPA}"`));
+    assert.match(campo, /tabindex="-1"/);
+    assert.match(campo, /autocomplete="off"/);
+    assert.match(campo, /value=""/);
+    assert.ok(!/\brequired\b/.test(campo), 'no es obligatorio');
   });
 
   test('formato de pesos colombianos', () => {

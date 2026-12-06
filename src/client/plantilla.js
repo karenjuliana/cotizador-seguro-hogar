@@ -3,6 +3,7 @@
  * Los íconos son SVG con `currentColor`: toman el color del tema, sin colores propios.
  */
 import { formatearPesos } from './formato.js';
+import { CAMPO_TRAMPA } from './servidor.js';
 
 /** @param {unknown} texto */
 export function escapar(texto) {
@@ -138,6 +139,13 @@ export function plantilla({ marca, textoLegal, tiposDocumento, ciudades, valorMi
         <input type="hidden" name="utmSource" value="${escapar(utm.utmSource)}">
         <input type="hidden" name="utmMedium" value="${escapar(utm.utmMedium)}">
         <input type="hidden" name="utmCampaign" value="${escapar(utm.utmCampaign)}">
+
+        <!-- Campo trampa contra bots: invisible, fuera del orden del teclado y oculto al lector de pantalla.
+             Una persona lo deja vacío; un bot que llena todo, no (el servidor descarta ese envío). -->
+        <div class="solo-lectores" aria-hidden="true">
+          <label for="campo-${CAMPO_TRAMPA}">No escribas nada en este campo</label>
+          <input type="text" id="campo-${CAMPO_TRAMPA}" name="${CAMPO_TRAMPA}" value="" tabindex="-1" autocomplete="off">
+        </div>
       </fieldset>
 
       <button type="submit" class="boton boton-primario" id="enviar" part="boton">
@@ -191,6 +199,15 @@ export const RESULTADOS = Object.freeze({
     texto: 'Ya avisamos al equipo. Intenta más tarde o contáctanos.',
     accion: null,
   },
+  'cotizacion-vencida': {
+    tono: 'aviso',
+    icono: 'reloj',
+    titulo: 'Esta cotización ya venció',
+    texto:
+      'Por tu seguridad, guardamos tus datos para el pago solo durante 24 horas. Vuelve a cotizar para generar ' +
+      'un nuevo enlace de pago: tus datos siguen en el formulario.',
+    accion: 'volver-a-cotizar',
+  },
 });
 
 /**
@@ -208,6 +225,7 @@ export function contenidoResultado(estado, { idCotizacion, urlPago }) {
            <span class="giro" aria-hidden="true" hidden></span><span class="texto-boton">Reintentar pago</span>
          </button>`
       : '',
+    'volver-a-cotizar': `<button type="button" class="boton boton-primario" id="volver-a-cotizar" part="boton">Volver a cotizar</button>`,
   };
   return `
       <div class="simbolo">${icono(r.icono, '')}</div>

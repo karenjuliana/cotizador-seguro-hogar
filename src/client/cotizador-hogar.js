@@ -22,6 +22,7 @@ import { ESTILOS } from './estilos.js';
 import { plantilla, contenidoResultado, icono, RESULTADOS } from './plantilla.js';
 import { formatearCampoPesos } from './formato.js';
 import {
+  CAMPO_TRAMPA,
   ESTADOS,
   TIEMPO_ESPERA_POR_DEFECTO_MS,
   interpretarRespuesta,
@@ -187,7 +188,9 @@ export class CotizadorHogar extends HTMLElement {
     formulario.addEventListener('change', (e) => this.#alCambiar(e.target));
     formulario.addEventListener('focusout', (e) => this.#alSalir(e.target));
     this.#nodo('resultado').addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('#reintentar')) this.#reintentarPago();
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest('#reintentar')) this.#reintentarPago();
+      else if (e.target.closest('#volver-a-cotizar')) this.#volverAlFormulario();
     });
 
     this.#asegurarTema();
@@ -330,9 +333,12 @@ export class CotizadorHogar extends HTMLElement {
       this.#clave = nuevaClaveIdempotencia();
     }
 
+    // El campo trampa viaja aparte de los datos validados: una persona lo deja vacío; si un bot lo llena,
+    // el servidor descarta el envío.
+    const cuerpo = { ...datos, [CAMPO_TRAMPA]: this.#nodo('formulario').elements[CAMPO_TRAMPA]?.value ?? '' };
     const boton = this.#nodo('enviar');
     this.#iniciarCarga(boton, TEXTOS.enviando);
-    const respuesta = await postJson(this.endpoint, datos, { clave: this.#clave, tiempoEspera: this.tiempoEspera });
+    const respuesta = await postJson(this.endpoint, cuerpo, { clave: this.#clave, tiempoEspera: this.tiempoEspera });
     this.#terminarCarga(boton, TEXTOS.boton);
     this.#aplicar(interpretarRespuesta(respuesta));
   }
@@ -396,7 +402,7 @@ export class CotizadorHogar extends HTMLElement {
         }
         return;
       case ESTADOS.ERROR_CONEXION:
-        this.#mostrarAviso(resultado.motivo === 'limite' ? TEXTOS.limite : TEXTOS.conexion);
+        this.#mostrarAviso(TEXTOS[resultado.motivo] ?? TEXTOS.conexion);
         this.#cambiarEstado(ESTADOS.ERROR_CONEXION);
         return;
       default:
@@ -426,6 +432,25 @@ export class CotizadorHogar extends HTMLElement {
       );
       if (seguir) this.#programar('redireccion', () => window.location.assign(urlPago), RETRASO_REDIRECCION_MS);
     }
+  }
+
+  /**
+   * «Volver a cotizar» (cotización vencida): muestra otra vez el formulario con los datos que la persona
+   * ya había escrito. La clave de idempotencia se descarta: con la anterior, el servidor devolvería la
+   * misma cotización (ya vencida); con una nueva crea otra cotización, y la Data Extension actualiza la
+   * misma fila (misma llave primaria), sin duplicar el lead.
+   */
+  #volverAlFormulario() {
+    this.#cancelarTemporizadores();
+    this.#clave = this.#firma = this.#idCotizacion = null;
+    const panel = this.#nodo('resultado');
+    panel.hidden = true;
+    panel.replaceChildren();
+    this.#ocultarAviso();
+    this.#nodo('formulario').hidden = false;
+    this.#cambiarEstado(ESTADOS.VACIO);
+    this.#nodo('enviar').focus();
+    this.#anunciar('Revisa tus datos y vuelve a cotizar.');
   }
 
   // --- Avisos, anuncios y estado ------------------------------------------------------------------

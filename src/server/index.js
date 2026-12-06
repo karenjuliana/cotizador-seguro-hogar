@@ -2,7 +2,7 @@
  * Punto de entrada del servidor propio: `npm start` (lee el archivo .env con --env-file).
  *
  * Conecta las piezas: configuración → logger → cifrado → almacén SQLite → token → cliente de la Data
- * Extension → servicio de cotizaciones → cola de pendientes → app Express.
+ * Extension y cliente de la pasarela de pago → servicio de cotizaciones → cola de pendientes → app Express.
  *
  * Escucha solo en 127.0.0.1 (este equipo): nada queda expuesto a la red local.
  * El almacén vive en data/cotizador.db (carpeta ignorada por git).
@@ -16,9 +16,10 @@ import { crearCifrador } from './cifrado.js';
 import { abrirAlmacen } from './almacen.js';
 import { crearGestorToken } from './token.js';
 import { crearClienteDE } from './cliente-de.js';
+import { crearClientePago } from './cliente-pago.js';
 import { crearServicioCotizaciones } from './cotizaciones.js';
 import { iniciarCola } from './cola.js';
-import { crearApp } from './app.js';
+import { crearApp, LIMITE_POR_IP } from './app.js';
 
 const RAIZ = fileURLToPath(new URL('../..', import.meta.url));
 const HOST = '127.0.0.1';
@@ -39,7 +40,9 @@ const almacen = abrirAlmacen({ ruta: path.join(RAIZ, 'data', 'cotizador.db'), ci
 const { urlBase, claveDE, timeoutMs, clientId, clientSecret } = config.marketingCloud;
 const tokens = crearGestorToken({ urlBase, clientId, clientSecret, timeoutMs, logger });
 const de = crearClienteDE({ urlBase, claveDE, timeoutMs, tokens, logger });
-const servicio = crearServicioCotizaciones({ almacen, cifrador, de, logger });
+// La pasarela del paquete usa el mismo token de Marketing Cloud (no trae credenciales propias).
+const pago = crearClientePago({ ...config.pago, tokens, logger });
+const servicio = crearServicioCotizaciones({ almacen, cifrador, de, pago, logger });
 const app = crearApp({ servicio, logger, origenesPermitidos: config.origenesPermitidos });
 
 const servidor = app.listen(config.puerto, HOST, (error) => {
@@ -48,7 +51,14 @@ const servidor = app.listen(config.puerto, HOST, (error) => {
     process.exit(1);
   }
   logger.info(
-    { evento: 'servidor.iniciado', puerto: config.puerto, origenesPermitidos: [...config.origenesPermitidos], leads: almacen.resumen() },
+    {
+      evento: 'servidor.iniciado',
+      puerto: config.puerto,
+      origenesPermitidos: [...config.origenesPermitidos],
+      pagoTimeoutMs: config.pago.timeoutMs,
+      limitePorIp: `${LIMITE_POR_IP.maximo} peticiones cada ${LIMITE_POR_IP.ventanaMs / 60_000} min`,
+      leads: almacen.resumen(),
+    },
     `Servidor propio en http://localhost:${config.puerto}`,
   );
   // Comprobación inicial: si las credenciales están mal o Marketing Cloud no responde, se sabe desde ya
