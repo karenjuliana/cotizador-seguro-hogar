@@ -1,0 +1,23 @@
+# Dependencias
+node_modules/
+
+# Secretos: credenciales y llaves (solo en tu equipo)
+.env
+.env.*
+!.env.example
+
+# Material de la empresa y archivos con credenciales de prueba (nunca al repo)
+insumos/
+api/builder-ux-mock.json
+env.example
+
+# Datos locales: cola de pendientes e idempotencia (SQLite con datos personales cifrados)
+data/
+
+# Registros y archivos del sistema
+*.log
+.DS_Store
+
+# Notas locales de trabajo con IA (plan y contexto): se quedan solo en este equipo
+CLAUDE.md
+PLAN.md

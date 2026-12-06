@@ -1,0 +1,94 @@
+openapi: 3.0.3
+info:
+  title: Builder UX - API simulada (prueba técnica)
+  version: 1.0.0
+  description: Rutas simuladas de Salesforce Marketing Cloud y de una pasarela de pago. Datos ficticios.
+servers:
+  - url: http://localhost:3001
+paths:
+  /v2/token:
+    post:
+      summary: Obtener token de acceso (client_credentials)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grant_type, client_id, client_secret]
+              properties:
+                grant_type: {type: string, example: client_credentials}
+                client_id: {type: string}
+                client_secret: {type: string}
+      responses:
+        '200':
+          description: Token emitido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token: {type: string}
+                  token_type: {type: string, example: Bearer}
+                  expires_in: {type: integer, example: 1200}
+        '401': {description: Credenciales inválidas}
+  /hub/v1/dataevents/key:{externalKey}/rowset:
+    post:
+      summary: Insertar o actualizar filas en una Data Extension
+      parameters:
+        - name: externalKey
+          in: path
+          required: true
+          schema: {type: string, example: LEADS_HOGAR}
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                required: [keys, values]
+                properties:
+                  keys: {type: object, description: Campos de la llave primaria}
+                  values: {type: object, description: Demás campos de la fila}
+      responses:
+        '200': {description: Fila guardada}
+        '400': {description: Falta la llave o un dato obligatorio}
+        '401': {description: Sin token o token vencido}
+        '503': {description: Servicio no disponible temporalmente}
+  /payment-links:
+    post:
+      summary: Crear enlace de pago
+      security: [{bearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency, reference]
+              properties:
+                amount: {type: integer, example: 19900}
+                currency: {type: string, example: COP}
+                reference: {type: string, example: LEAD-0001}
+      responses:
+        '200':
+          description: Enlace creado (puede tardar varios segundos)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, example: CREATED}
+                  payment_url: {type: string}
+                  reference: {type: string}
+        '400': {description: Datos incompletos}
+        '401': {description: Sin token}
+        '422': {description: Transacción rechazada por la pasarela}
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer

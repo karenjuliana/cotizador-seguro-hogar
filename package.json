@@ -1,0 +1,27 @@
+{
+  "name": "cotizador-seguro-hogar",
+  "version": "0.1.0",
+  "description": "Formulario de cotización «Seguro de hogar» reutilizable por marca (tokens de diseño) con servidor propio que guarda leads en Marketing Cloud y genera el enlace de pago.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file=.env src/server/index.js",
+    "mock": "mockoon-cli start --data api/builder-ux-mock.json",
+    "test": "node --test \"test/**/*.test.js\"",
+    "build:tokens": "node scripts/build-tokens.js",
+    "build:wp": "node scripts/build-wp.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "pino": "^10.4.0"
+  },
+  "devDependencies": {
+    "@mockoon/cli": "^9.11.0",
+    "style-dictionary": "^5.8.0"
+  }
+}
