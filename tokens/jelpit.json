@@ -1,0 +1,168 @@
+{
+  "$description": "Jelpit · tokens APROXIMADOS a partir de su identidad pública (variables --sb-ui-color-* y --landing-* de jelpit.com, revisadas el 6 dic 2026). No llegó el Figma: cuando llegue, se reemplaza este archivo y se corre npm run build:tokens.",
+  "paleta": {
+    "$description": "Primitivos: los colores de la marca tal cual. El componente NUNCA los usa directo; solo a través de los tokens semánticos.",
+    "$type": "color",
+    "morado": {
+      "900": { "$value": "#230055", "$description": "--sb-ui-color-primary-D100" },
+      "800": { "$value": "#2E0063", "$description": "Morado Jelpit: --sb-ui-color-primary-base y theme-color del sitio" },
+      "600": { "$value": "#4C338B", "$description": "--landing-color-focus" },
+      "50": { "$value": "#F9F7FF" }
+    },
+    "lima": {
+      "600": { "$value": "#6DD768", "$description": "--sb-ui-color-secondary-D100 (hover del botón primario)" },
+      "500": { "$value": "#82E778", "$description": "Verde Jelpit: --sb-ui-color-secondary-base, fondo del botón primario" },
+      "50": { "$value": "#F2FDF1" }
+    },
+    "gris": {
+      "negro": { "$value": "#1B1B1B" },
+      "600": { "$value": "#5B5B5B" },
+      "500": { "$value": "#757575" },
+      "200": { "$value": "#E1E1E1" },
+      "blanco": { "$value": "#FFFFFF" }
+    },
+    "rojo": {
+      "700": { "$value": "#B5303D", "$description": "--sb-ui-color-feedback-error-D200 (AA sobre fondo claro)" },
+      "50": { "$value": "#FBEBEC" }
+    },
+    "verde": {
+      "800": { "$value": "#236F34", "$description": "--sb-ui-color-feedback-success-D400" },
+      "50": { "$value": "#E9F6EC" }
+    },
+    "ambar": {
+      "900": { "$value": "#6B4F00", "$description": "Derivado para que el texto de aviso cumpla AA sobre fondo claro" },
+      "50": { "$value": "#FFF9E5" }
+    },
+    "azul": {
+      "800": { "$value": "#0B56A4" },
+      "50": { "$value": "#E5F2FF" }
+    },
+    "sombra": { "$value": "#2E00631F" }
+  },
+  "color": {
+    "$type": "color",
+    "texto": {
+      "principal": { "$value": "{paleta.gris.negro}" },
+      "secundario": { "$value": "{paleta.gris.600}" },
+      "enlace": { "$value": "{paleta.morado.600}" }
+    },
+    "superficie": {
+      "base": { "$value": "{paleta.gris.blanco}", "$description": "Fondo de la tarjeta del formulario" },
+      "sutil": { "$value": "{paleta.morado.50}", "$description": "Fondo de la casilla de autorización y del número de cotización" },
+      "campo": { "$value": "{paleta.gris.blanco}" }
+    },
+    "borde": {
+      "base": { "$value": "{paleta.gris.200}" },
+      "campo": { "$value": "{paleta.gris.500}", "$description": "Contraste 4,6:1 sobre blanco (mínimo 3:1 para controles)" },
+      "campo-hover": { "$value": "{paleta.morado.600}" },
+      "foco": { "$value": "{paleta.morado.600}", "$description": "--landing-color-focus" }
+    },
+    "accion": {
+      "primario": { "$value": "{paleta.lima.500}" },
+      "primario-hover": { "$value": "{paleta.lima.600}" },
+      "primario-texto": { "$value": "{paleta.morado.800}", "$description": "Jelpit pone texto morado sobre el botón verde (10,5:1)" },
+      "secundario": { "$value": "{paleta.gris.blanco}" },
+      "secundario-hover": { "$value": "{paleta.lima.50}" },
+      "secundario-texto": { "$value": "{paleta.morado.800}" }
+    },
+    "control": {
+      "marcado": { "$value": "{paleta.morado.600}", "$description": "Casilla de autorización marcada" }
+    },
+    "encabezado": {
+      "fondo": { "$value": "{paleta.morado.800}" },
+      "texto": { "$value": "{paleta.gris.blanco}" },
+      "marca": { "$value": "{paleta.lima.500}" },
+      "acento": { "$value": "{paleta.lima.500}" }
+    },
+    "estado": {
+      "error": { "$value": "{paleta.rojo.700}" },
+      "error-fondo": { "$value": "{paleta.rojo.50}" },
+      "exito": { "$value": "{paleta.verde.800}" },
+      "exito-fondo": { "$value": "{paleta.verde.50}" },
+      "aviso": { "$value": "{paleta.ambar.900}" },
+      "aviso-fondo": { "$value": "{paleta.ambar.50}" },
+      "info": { "$value": "{paleta.azul.800}" },
+      "info-fondo": { "$value": "{paleta.azul.50}" }
+    }
+  },
+  "fuente": {
+    "familia": {
+      "$type": "fontFamily",
+      "texto": {
+        "$value": ["Roboto", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+        "$description": "Jelpit usa Roboto en sus componentes y la fuente propietaria «Davivienda» en titulares; aquí, Roboto.",
+        "$extensions": { "cotizador-hogar": { "importar": "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" } }
+      },
+      "titulo": {
+        "$value": ["Roboto", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"]
+      }
+    },
+    "peso": {
+      "$type": "fontWeight",
+      "regular": { "$value": 400 },
+      "medio": { "$value": 500 },
+      "negrita": { "$value": 700 },
+      "titulo": { "$value": 900 },
+      "boton": { "$value": 700, "$description": "--sb-ui-button-font-weight" }
+    },
+    "tamano": {
+      "$type": "dimension",
+      "xs": { "$value": "0.8125rem" },
+      "sm": { "$value": "0.875rem" },
+      "md": { "$value": "1rem" },
+      "lg": { "$value": "1.125rem" },
+      "xl": { "$value": "1.625rem" }
+    },
+    "interlineado": {
+      "$type": "number",
+      "texto": { "$value": 1.5 },
+      "titulo": { "$value": 1.2 }
+    }
+  },
+  "espacio": {
+    "$type": "dimension",
+    "xxs": { "$value": "0.25rem" },
+    "xs": { "$value": "0.5rem" },
+    "sm": { "$value": "0.75rem" },
+    "md": { "$value": "1rem" },
+    "lg": { "$value": "1.5rem" },
+    "xl": { "$value": "2.25rem" }
+  },
+  "radio": {
+    "$type": "dimension",
+    "$description": "Jelpit: formas redondeadas y botones de píldora, como en su sitio.",
+    "campo": { "$value": "0.75rem" },
+    "boton": { "$value": "2.5rem" },
+    "tarjeta": { "$value": "1.25rem" },
+    "aviso": { "$value": "0.75rem" }
+  },
+  "borde": {
+    "ancho": {
+      "$type": "dimension",
+      "base": { "$value": "1px" },
+      "campo": { "$value": "1px" },
+      "foco": { "$value": "3px" },
+      "acento": { "$value": "0.25rem" }
+    }
+  },
+  "sombra": {
+    "tarjeta": {
+      "$type": "shadow",
+      "$value": { "color": "{paleta.sombra}", "offsetX": "0px", "offsetY": "8px", "blur": "24px", "spread": "0px" }
+    }
+  },
+  "tamano": {
+    "$type": "dimension",
+    "control": { "$value": "3rem", "$description": "Alto mínimo de campos y botones (área táctil de 48 px)" },
+    "casilla": { "$value": "1.25rem" },
+    "icono": { "$value": "1.25rem" },
+    "icono-resultado": { "$value": "3.25rem" },
+    "contenido-max": { "$value": "40rem", "$description": "Ancho máximo del formulario" },
+    "columna-min": { "$value": "15rem", "$description": "Ancho mínimo de una columna: por debajo, los campos se apilan (móvil primero)" }
+  },
+  "movimiento": {
+    "$type": "duration",
+    "rapido": { "$value": "200ms" },
+    "giro": { "$value": "900ms", "$description": "Una vuelta del indicador de carga" }
+  }
+}

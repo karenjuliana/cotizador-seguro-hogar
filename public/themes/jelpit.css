@@ -1,0 +1,97 @@
+/**
+ * Tema «Jelpit» del componente <cotizador-hogar marca="jelpit">.
+ * ARCHIVO GENERADO desde tokens/jelpit.json con npm run build:tokens: no lo edites a mano.
+ * Los colores, fuentes y medidas son APROXIMADOS (identidad pública de la marca; no llegó el Figma).
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap");
+
+cotizador-hogar[marca="jelpit"] {
+  --ch-paleta-morado-50: #f9f7ff;
+  --ch-paleta-morado-600: #4c338b; /** --landing-color-focus */
+  --ch-paleta-morado-800: #2e0063; /** Morado Jelpit: --sb-ui-color-primary-base y theme-color del sitio */
+  --ch-paleta-morado-900: #230055; /** --sb-ui-color-primary-D100 */
+  --ch-paleta-lima-50: #f2fdf1;
+  --ch-paleta-lima-500: #82e778; /** Verde Jelpit: --sb-ui-color-secondary-base, fondo del botón primario */
+  --ch-paleta-lima-600: #6dd768; /** --sb-ui-color-secondary-D100 (hover del botón primario) */
+  --ch-paleta-gris-200: #e1e1e1;
+  --ch-paleta-gris-500: #757575;
+  --ch-paleta-gris-600: #5b5b5b;
+  --ch-paleta-gris-negro: #1b1b1b;
+  --ch-paleta-gris-blanco: #ffffff;
+  --ch-paleta-rojo-50: #fbebec;
+  --ch-paleta-rojo-700: #b5303d; /** --sb-ui-color-feedback-error-D200 (AA sobre fondo claro) */
+  --ch-paleta-verde-50: #e9f6ec;
+  --ch-paleta-verde-800: #236f34; /** --sb-ui-color-feedback-success-D400 */
+  --ch-paleta-ambar-50: #fff9e5;
+  --ch-paleta-ambar-900: #6b4f00; /** Derivado para que el texto de aviso cumpla AA sobre fondo claro */
+  --ch-paleta-azul-50: #e5f2ff;
+  --ch-paleta-azul-800: #0b56a4;
+  --ch-paleta-sombra: rgba(46, 0, 99, 0.12);
+  --ch-fuente-familia-texto: Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; /** Jelpit usa Roboto en sus componentes y la fuente propietaria «Davivienda» en titulares; aquí, Roboto. */
+  --ch-fuente-familia-titulo: Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ch-fuente-peso-regular: 400;
+  --ch-fuente-peso-medio: 500;
+  --ch-fuente-peso-negrita: 700;
+  --ch-fuente-peso-titulo: 900;
+  --ch-fuente-peso-boton: 700; /** --sb-ui-button-font-weight */
+  --ch-fuente-tamano-xs: 0.8125rem;
+  --ch-fuente-tamano-sm: 0.875rem;
+  --ch-fuente-tamano-md: 1rem;
+  --ch-fuente-tamano-lg: 1.125rem;
+  --ch-fuente-tamano-xl: 1.625rem;
+  --ch-fuente-interlineado-texto: 1.5;
+  --ch-fuente-interlineado-titulo: 1.2;
+  --ch-espacio-xxs: 0.25rem;
+  --ch-espacio-xs: 0.5rem;
+  --ch-espacio-sm: 0.75rem;
+  --ch-espacio-md: 1rem;
+  --ch-espacio-lg: 1.5rem;
+  --ch-espacio-xl: 2.25rem;
+  --ch-radio-campo: 0.75rem;
+  --ch-radio-boton: 2.5rem;
+  --ch-radio-tarjeta: 1.25rem;
+  --ch-radio-aviso: 0.75rem;
+  --ch-borde-ancho-base: 1px;
+  --ch-borde-ancho-campo: 1px;
+  --ch-borde-ancho-foco: 3px;
+  --ch-borde-ancho-acento: 0.25rem;
+  --ch-tamano-control: 3rem; /** Alto mínimo de campos y botones (área táctil de 48 px) */
+  --ch-tamano-casilla: 1.25rem;
+  --ch-tamano-icono: 1.25rem;
+  --ch-tamano-icono-resultado: 3.25rem;
+  --ch-tamano-contenido-max: 40rem; /** Ancho máximo del formulario */
+  --ch-tamano-columna-min: 15rem; /** Ancho mínimo de una columna: por debajo, los campos se apilan (móvil primero) */
+  --ch-movimiento-rapido: 0.2s;
+  --ch-movimiento-giro: 0.9s; /** Una vuelta del indicador de carga */
+  --ch-color-texto-principal: var(--ch-paleta-gris-negro);
+  --ch-color-texto-secundario: var(--ch-paleta-gris-600);
+  --ch-color-texto-enlace: var(--ch-paleta-morado-600);
+  --ch-color-superficie-base: var(--ch-paleta-gris-blanco); /** Fondo de la tarjeta del formulario */
+  --ch-color-superficie-sutil: var(--ch-paleta-morado-50); /** Fondo de la casilla de autorización y del número de cotización */
+  --ch-color-superficie-campo: var(--ch-paleta-gris-blanco);
+  --ch-color-borde-base: var(--ch-paleta-gris-200);
+  --ch-color-borde-campo: var(--ch-paleta-gris-500); /** Contraste 4,6:1 sobre blanco (mínimo 3:1 para controles) */
+  --ch-color-borde-campo-hover: var(--ch-paleta-morado-600);
+  --ch-color-borde-foco: var(--ch-paleta-morado-600); /** --landing-color-focus */
+  --ch-color-accion-primario: var(--ch-paleta-lima-500);
+  --ch-color-accion-primario-hover: var(--ch-paleta-lima-600);
+  --ch-color-accion-primario-texto: var(--ch-paleta-morado-800); /** Jelpit pone texto morado sobre el botón verde (10,5:1) */
+  --ch-color-accion-secundario: var(--ch-paleta-gris-blanco);
+  --ch-color-accion-secundario-hover: var(--ch-paleta-lima-50);
+  --ch-color-accion-secundario-texto: var(--ch-paleta-morado-800);
+  --ch-color-control-marcado: var(--ch-paleta-morado-600); /** Casilla de autorización marcada */
+  --ch-color-encabezado-fondo: var(--ch-paleta-morado-800);
+  --ch-color-encabezado-texto: var(--ch-paleta-gris-blanco);
+  --ch-color-encabezado-marca: var(--ch-paleta-lima-500);
+  --ch-color-encabezado-acento: var(--ch-paleta-lima-500);
+  --ch-color-estado-error: var(--ch-paleta-rojo-700);
+  --ch-color-estado-error-fondo: var(--ch-paleta-rojo-50);
+  --ch-color-estado-exito: var(--ch-paleta-verde-800);
+  --ch-color-estado-exito-fondo: var(--ch-paleta-verde-50);
+  --ch-color-estado-aviso: var(--ch-paleta-ambar-900);
+  --ch-color-estado-aviso-fondo: var(--ch-paleta-ambar-50);
+  --ch-color-estado-info: var(--ch-paleta-azul-800);
+  --ch-color-estado-info-fondo: var(--ch-paleta-azul-50);
+  --ch-sombra-tarjeta: 0px 8px 24px 0px var(--ch-paleta-sombra);
+}

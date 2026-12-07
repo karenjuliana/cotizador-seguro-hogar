@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Cotizador de hogar (demo)</title>
+    <link rel="stylesheet" href="demo/demo.css">
+    <script type="module" src="demo/demo.js"></script>
+  </head>
+  <body>
+    <header class="barra">
+      <p class="barra__titulo">Cotizador «Seguro de hogar» · demo</p>
+      <nav class="barra__marcas" id="marcas" aria-label="Marca"></nav>
+      <a class="barra__enlace" id="comparar" href="comparar.html">Ver las dos marcas</a>
+    </header>
+
+    <main class="demo">
+      <section class="demo__componente" id="lienzo" aria-label="Componente"></section>
+
+      <aside class="panel" aria-labelledby="panel-titulo">
+        <h2 class="panel__titulo" id="panel-titulo">Controles de la demo</h2>
+        <label class="panel__etiqueta" for="escenario">Respuesta del servidor</label>
+        <select class="panel__control" id="escenario"></select>
+        <p class="panel__nota">Modo actual: <strong id="modo"></strong>. «Servidor real» envía al servidor propio,
+          que guarda el lead y pide el enlace de pago. Elige un escenario simulado para ver cada estado sin llamar a
+          la API.</p>
+        <button class="panel__boton" type="button" id="reiniciar">Volver a empezar</button>
+
+        <h2 class="panel__titulo">Lo que pasa por dentro</h2>
+        <p class="panel__nota">Eventos del componente y peticiones al servidor. Sin datos personales: solo
+          estados, el número de cotización y la clave de idempotencia.</p>
+        <ol class="registro" id="registro" aria-live="polite"></ol>
+      </aside>
+    </main>
+  </body>
+</html>

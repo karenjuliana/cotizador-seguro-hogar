@@ -1,0 +1,42 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Cotizador Seguro de Hogar",
+		"description": "Activa el plugin del cotizador y el tema de demostración, y crea una landing por marca (Seguros Bolívar y Jelpit) y una página con las dos marcas.",
+		"author": "cotizador-seguro-hogar",
+		"categories": [
+			"Demo"
+		]
+	},
+	"landingPage": "/cotizador/?utm_source=wordpress&utm_medium=bloque&utm_campaign=demo-playground",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "7.1"
+	},
+	"login": true,
+	"steps": [
+		{
+			"step": "setSiteLanguage",
+			"language": "es_CO"
+		},
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"blogname": "Cotizador Seguro de Hogar",
+				"blogdescription": "Demostración del bloque de WordPress"
+			}
+		},
+		{
+			"step": "activatePlugin",
+			"pluginPath": "cotizador-hogar/cotizador-hogar.php"
+		},
+		{
+			"step": "activateTheme",
+			"themeFolderName": "cotizador-demo"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\n// Sitio de demostración: lo arma el blueprint al arrancar WordPress Playground.\nrequire '/wordpress/wp-load.php';\nwp_set_current_user( 1 );\n\n// Direcciones como /cotizador/ en lugar de /?page_id=…\nglobal $wp_rewrite;\n$wp_rewrite->set_permalink_structure( '/%postname%/' );\n$wp_rewrite->flush_rules( false );\n\n// El editor abre sin la guía de bienvenida (para la demostración y las capturas).\nupdate_user_meta( 1, $wpdb->get_blog_prefix() . 'persisted_preferences', array(\n\t'core/edit-post' => array( 'welcomeGuide' => false ),\n\t'_modified'      => gmdate( 'c' ),\n) );\n\n// Sin el contenido de ejemplo de WordPress («Hello world!», «Sample Page» y el borrador de privacidad).\nforeach ( get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'any', 'numberposts' => -1 ) ) as $ejemplo ) {\n\twp_delete_post( $ejemplo->ID, true );\n}\n\n// Las páginas se crean con los patrones del tema cotizador-demo (inc/patrones.php): una landing por cada marca\n// del plugin y la página con todas las marcas. Quedan como bloques normales, editables en el editor.\nfunction cotizador_demo_crear_pagina( $slug, $titulo, $patron, $orden ) {\n\t$registrado = WP_Block_Patterns_Registry::get_instance()->get_registered( $patron );\n\tif ( ! $registrado ) {\n\t\tthrow new RuntimeException( \"Falta el patrón {$patron}: revisa que el tema cotizador-demo esté activo y que se haya ejecutado npm run build:wp.\" );\n\t}\n\twp_insert_post( array(\n\t\t'post_type'    => 'page',\n\t\t'post_status'  => 'publish',\n\t\t'post_name'    => $slug,\n\t\t'post_title'   => $titulo,\n\t\t'post_content' => $registrado['content'],\n\t\t'menu_order'   => $orden,\n\t) );\n}\n\ncotizador_demo_crear_pagina( 'cotizador', 'Dos marcas', 'cotizador-demo/dos-marcas', 0 );\n$orden = 1;\nforeach ( cotizador_hogar_marcas() as $id => $nombre ) {\n\tcotizador_demo_crear_pagina( $id, $nombre, 'cotizador-demo/landing-' . $id, $orden++ );\n}\n"
+		}
+	]
+}
