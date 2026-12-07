@@ -8,6 +8,10 @@ persona. El mismo formulario se entrega también como **bloque de WordPress**.
 > Prueba técnica Builder UX · Seguros Bolívar · entrega del 7 de diciembre de 2026. Marketing Cloud y la pasarela
 > de pago están **simulados** con Mockoon, usando el archivo que viene en el paquete de la prueba.
 
+**Video de la demo (4:40):** [verlo en Google Drive](https://drive.google.com/file/d/1qK0L9OKnLrhSLtq6deEEfMJfONWSWiwk/view?usp=sharing). Flujo exitoso desde WordPress hasta el pago, token
+vencido renovado solo, pago rechazado con su reintento y Marketing Cloud caído con la cola entregando el lead
+cuando vuelve, con el log del servidor al lado.
+
 **Documentación:** [Data Extension](docs/data-extension.md) · [Fallos y seguridad](docs/fallos-y-seguridad.md) ·
 [Agregar una marca](docs/agregar-marca.md) · [Bloque de WordPress](wordpress/README.md) · [Capturas](docs/capturas/README.md) ·
 [Uso de IA](docs/uso-ia.md)
@@ -496,15 +500,15 @@ de 2012) está en [docs/data-extension.md](docs/data-extension.md), con sus fuen
 | Política de retención | [docs/data-extension.md §4](docs/data-extension.md#4-política-de-retención) |
 | Registro de la autorización (Ley 1581 de 2012) | [docs/data-extension.md §5](docs/data-extension.md#5-autorización-de-tratamiento-de-datos-ley-1581-de-2012) · casilla desmarcada en el formulario |
 | Validar en el cliente **y** en el servidor | [`src/shared/validation.js`](src/shared/validation.js), un solo archivo para los dos · [`test/shared/validation.test.js`](test/shared/validation.test.js) |
-| Obtener el token y guardar el registro en Marketing Cloud | [`src/server/token.js`](src/server/token.js) · [`src/server/cliente-de.js`](src/server/cliente-de.js) |
-| Si se guardó, pedir el enlace de pago y redirigir | [`src/server/cliente-pago.js`](src/server/cliente-pago.js) · [`src/server/cotizaciones.js`](src/server/cotizaciones.js) |
-| Token vencido, registro rechazado y pasarela que no responde: la persona sabe qué pasó y qué hacer | [Sección 3](#3-flujo-y-manejo-de-fallos) · [docs/fallos-y-seguridad.md §1](docs/fallos-y-seguridad.md#1-tabla-de-fallos) |
-| Ningún lead se pierde ni se duplica | Upsert + `Idempotency-Key` + cola cifrada ([`almacen.js`](src/server/almacen.js), [`cola.js`](src/server/cola.js)) · [`test/server/api.test.js`](test/server/api.test.js) |
+| Obtener el token y guardar el registro en Marketing Cloud | [`src/server/token.js`](src/server/token.js) · [`src/server/cliente-de.js`](src/server/cliente-de.js) · [video](https://drive.google.com/file/d/1qK0L9OKnLrhSLtq6deEEfMJfONWSWiwk/view?usp=sharing) |
+| Si se guardó, pedir el enlace de pago y redirigir | [`src/server/cliente-pago.js`](src/server/cliente-pago.js) · [`src/server/cotizaciones.js`](src/server/cotizaciones.js) · [video](https://drive.google.com/file/d/1qK0L9OKnLrhSLtq6deEEfMJfONWSWiwk/view?usp=sharing) |
+| Token vencido, registro rechazado y pasarela que no responde: la persona sabe qué pasó y qué hacer | [Sección 3](#3-flujo-y-manejo-de-fallos) · [docs/fallos-y-seguridad.md §1](docs/fallos-y-seguridad.md#1-tabla-de-fallos) · [video](https://drive.google.com/file/d/1qK0L9OKnLrhSLtq6deEEfMJfONWSWiwk/view?usp=sharing) (token vencido, pago rechazado, Marketing Cloud caído) · [capturas](docs/capturas/README.md) (los demás fallos) |
+| Ningún lead se pierde ni se duplica | Upsert + `Idempotency-Key` + cola cifrada ([`almacen.js`](src/server/almacen.js), [`cola.js`](src/server/cola.js)) · [`test/server/api.test.js`](test/server/api.test.js) · [video](https://drive.google.com/file/d/1qK0L9OKnLrhSLtq6deEEfMJfONWSWiwk/view?usp=sharing) (la cola entrega el lead cuando Marketing Cloud vuelve) |
 | Nada de llaves ni tokens en el front | [Arquitectura](#2-arquitectura): el componente solo llama a `/api`; CSP con `connect-src 'self'` |
 | Nada de cédula, teléfono ni correo en los logs | [`src/server/logger.js`](src/server/logger.js) · prueba que busca los datos de prueba en todos los logs |
 | Validación contra inyección | Listas blancas por campo y esquema estricto · [docs/fallos-y-seguridad.md §4.3](docs/fallos-y-seguridad.md#43-validación-e-inyección) |
 | Llaves en variables de entorno, nunca en el repositorio | `.env` ignorado por git · [`.env.example`](.env.example) sin valores · [`src/server/config.js`](src/server/config.js) |
-| *(Plus)* Bloque de WordPress | [`wordpress/`](wordpress/README.md) |
+| *(Plus)* Bloque de WordPress | [`wordpress/`](wordpress/README.md) · [video](https://drive.google.com/file/d/1qK0L9OKnLrhSLtq6deEEfMJfONWSWiwk/view?usp=sharing) (todo el flujo se hace desde WordPress) |
 | Contar qué IA se usó y para qué | [docs/uso-ia.md](docs/uso-ia.md) |
 | Identificar lo que falta y preguntar | [Sección 7](#7-supuestos-y-hallazgos) |
 

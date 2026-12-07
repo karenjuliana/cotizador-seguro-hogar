@@ -13,7 +13,8 @@ datos inventados (Ana María Pérez Gómez · `ana.perez@example.com`).
 - **WordPress** (`wordpress-*`): el flujo **real**, con el servidor propio y Mockoon, en WordPress Playground.
 
 Para reproducirlas: `node scripts/servidor-demo.js` y abrir `http://localhost:8080/?marca=<marca>&escenario=<escenario>`
-(el panel «Controles de la demo» tiene la lista de escenarios). El flujo real con sus fallos se ve en el video.
+(el panel «Controles de la demo» tiene la lista de escenarios). El flujo real con sus fallos se ve en el
+[video](https://drive.google.com/file/d/1qK0L9OKnLrhSLtq6deEEfMJfONWSWiwk/view?usp=sharing) (4:40).
 
 ---
 
