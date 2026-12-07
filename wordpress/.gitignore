@@ -1,3 +1,6 @@
 # Copias del componente, las reglas compartidas y los temas: las genera `npm run build:wp`
 # desde src/ y public/themes/ (la fuente de verdad), así que no se versionan.
 cotizador-hogar/assets/
+
+# Variables de cada marca para el tema del sitio de demostración: también las genera `npm run build:wp`.
+cotizador-demo/assets/

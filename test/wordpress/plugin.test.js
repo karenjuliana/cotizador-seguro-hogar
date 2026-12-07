@@ -5,16 +5,26 @@
  *  - El selector de marcas del editor sale de src/shared/marcas.js y hay un tema por marca.
  *  - block.json, el PHP, editor.js y el blueprint dicen lo mismo (nombre del bloque, atributos, versión).
  *  - render.php escapa cada atributo que imprime y el plugin no menciona llaves ni tokens.
+ *  - El tema del sitio de demostración toma los colores de cada marca de sus tokens (sin escribirlos a mano) y
+ *    sus patrones crean una landing por cada marca del plugin.
  * El recorrido real (WordPress Playground → servidor → checkout) está en wordpress/README.md.
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm, writeFile, access, cp } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { construirPlugin, modulosDelComponente, VERSION_PHP, VERSION_WORDPRESS } from '../../scripts/build-wp.js';
+import {
+  construirPlugin,
+  construirTemaDemo,
+  modulosDelComponente,
+  variablesDeMarca,
+  VERSION_PHP,
+  VERSION_WORDPRESS,
+} from '../../scripts/build-wp.js';
 import { MARCAS, IDS_MARCA } from '../../src/shared/marcas.js';
 
 const RAIZ = fileURLToPath(new URL('../..', import.meta.url));
@@ -163,14 +173,88 @@ describe('plugin: block.json, PHP, editor y blueprint coinciden', () => {
     }
   });
 
-  test('blueprint: activa este plugin y crea un bloque por marca', async () => {
+  test('blueprint: activa este plugin y el tema de demostración y crea una landing por marca', async () => {
     const blueprint = JSON.parse(await leer('wordpress/blueprint.json'));
+    const pasos = blueprint.steps.map((s) => s.step);
     const activar = blueprint.steps.find((s) => s.step === 'activatePlugin');
     assert.equal(activar.pluginPath, 'cotizador-hogar/cotizador-hogar.php');
+    const tema = blueprint.steps.find((s) => s.step === 'activateTheme');
+    assert.equal(tema?.themeFolderName, 'cotizador-demo');
+    assert.ok(pasos.indexOf('activateTheme') < pasos.indexOf('runPHP'), 'el tema se activa antes de crear las páginas');
     const codigo = blueprint.steps.find((s) => s.step === 'runPHP').code;
-    assert.match(codigo, new RegExp(`wp:${bloque.name.replace('/', '\\/')} `));
-    for (const id of IDS_MARCA) assert.match(codigo, new RegExp(`cotizador_demo_bloque\\( '${id}' \\)`), `falta la marca ${id}`);
+    assert.match(codigo, /foreach \( cotizador_hogar_marcas\(\) as \$id => \$nombre \)/, 'una página por cada marca del plugin');
+    assert.match(codigo, /'cotizador-demo\/landing-' \. \$id/);
+    assert.match(codigo, /'cotizador', 'Dos marcas', 'cotizador-demo\/dos-marcas'/);
     assert.match(blueprint.landingPage, /^\/cotizador\//);
     assert.deepEqual(blueprint.preferredVersions, { php: VERSION_PHP, wp: VERSION_WORDPRESS }, 'mismas versiones que build:wp --playground');
   });
 });
+
+describe('tema del sitio de demostración (wordpress/cotizador-demo)', () => {
+  const TEMA = path.join(RAIZ, 'wordpress', 'cotizador-demo');
+  let estilos;
+  let patrones;
+  let temporal;
+  let marcasCss;
+
+  before(async () => {
+    estilos = await leer('wordpress/cotizador-demo/style.css');
+    patrones = await leer('wordpress/cotizador-demo/inc/patrones.php');
+    temporal = await mkdtemp(path.join(tmpdir(), 'tema-demo-'));
+    await construirTemaDemo({ destino: path.join(temporal, 'marcas.css') });
+    marcasCss = await readFile(path.join(temporal, 'marcas.css'), 'utf8');
+  });
+  after(() => rm(temporal, { recursive: true, force: true }));
+
+  test('es un tema hijo de Twenty Twenty-Five con plantilla de página, cabecera y pie propios', async () => {
+    assert.match(estilos, /^Template:\s*twentytwentyfive$/m);
+    assert.match(estilos, /^Theme Name:\s*Cotizador Demo$/m);
+    for (const archivo of ['functions.php', 'theme.json', 'templates/page.html', 'parts/header.html', 'parts/footer.html']) {
+      assert.ok(await existe(path.join(TEMA, archivo)), `falta ${archivo}`);
+    }
+    JSON.parse(await leer('wordpress/cotizador-demo/theme.json'));
+  });
+
+  test('marcas.css: las mismas variables de cada tema de marca, bajo la clase .marca-<id>', async () => {
+    assert.doesNotMatch(marcasCss.replace(/\/\*[\s\S]*?\*\//g, ''), /cotizador-hogar\[/, 'solo el selector de la clase .marca-<id>');
+    for (const id of IDS_MARCA) {
+      const original = await leer(`public/themes/${id}.css`);
+      const cuerpo = original.slice(original.indexOf('{') + 1, original.indexOf('}'));
+      assert.ok(marcasCss.includes(`.marca-${id} {${cuerpo}}`), `.marca-${id} no tiene las variables de public/themes/${id}.css`);
+    }
+    const imports = [...marcasCss.matchAll(/^@import /gm)].map((m) => m.index);
+    const primeraRegla = marcasCss.search(/^\.marca-/m);
+    assert.ok(imports.length > 0 && imports.every((i) => i < primeraRegla), 'los @import van antes de las reglas');
+  });
+
+  test('variablesDeMarca falla con instrucciones si el CSS no trae la regla de la marca', () => {
+    assert.throws(() => variablesDeMarca('body { color: red; }', 'jelpit'), /npm run build:tokens/);
+  });
+
+  test('style.css solo usa variables de marca que existen en todas las marcas y no escribe colores de marca a mano', async () => {
+    const usadas = new Set([...estilos.matchAll(/var\((--ch-[a-z0-9-]+)/g)].map((m) => m[1]));
+    assert.ok(usadas.size > 5);
+    for (const id of IDS_MARCA) {
+      const tema = await leer(`public/themes/${id}.css`);
+      for (const variable of usadas) assert.match(tema, new RegExp(`${variable}:`), `${variable} no existe en la marca ${id}`);
+      const colores = new Set([...tema.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase()));
+      for (const color of colores) {
+        if (color === '#ffffff') continue; // el blanco es neutro
+        assert.ok(!estilos.toLowerCase().includes(color), `style.css escribe a mano el color ${color} de ${id}`);
+      }
+    }
+  });
+
+  test('los patrones insertan el bloque del plugin, una landing por cada marca de la lista del plugin', () => {
+    assert.match(patrones, /cotizador_hogar_marcas\(\)/);
+    assert.match(patrones, new RegExp(`<!-- wp:${bloque().name.replace('/', '\\/')} `));
+    assert.match(patrones, /register_block_pattern\(\s*'cotizador-demo\/landing-' \. \$id/);
+    assert.match(patrones, /register_block_pattern\(\s*'cotizador-demo\/dos-marcas'/);
+    assert.match(patrones, /'marca-' \. \$id/, 'cada sección de marca lleva la clase .marca-<id>');
+  });
+});
+
+/** block.json del plugin (para las pruebas del tema). */
+function bloque() {
+  return JSON.parse(readFileSync(path.join(PLUGIN, 'block.json'), 'utf8'));
+}

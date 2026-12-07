@@ -21,25 +21,29 @@ la primera vez (Playground descarga WordPress y su traducción al español).
    npm run build:wp -- --playground
    ```
 
-   Copia el componente al plugin y abre WordPress 7.1 en <http://127.0.0.1:9400/cotizador/> con la sesión de
-   administrador ya iniciada. Ctrl + C lo detiene. Cada arranque crea un sitio nuevo y limpio.
+   Copia el componente al plugin, prepara el tema del sitio de demostración y abre WordPress 7.1 en
+   <http://127.0.0.1:9400/cotizador/> con la sesión de administrador ya iniciada. Ctrl + C lo detiene. Cada
+   arranque crea un sitio nuevo y limpio.
 
 El comando equivale a `npm run build:wp` seguido de:
 
 ```bash
 npx -y @wp-playground/cli@3.1.67 server --wp=7.1 --php=8.3 --port=9400 \
   --mount=./wordpress/cotizador-hogar:/wordpress/wp-content/plugins/cotizador-hogar \
+  --mount=./wordpress/cotizador-demo:/wordpress/wp-content/themes/cotizador-demo \
   --blueprint=./wordpress/blueprint.json --login
 ```
 
-[`blueprint.json`](blueprint.json) es la receta del sitio de demostración: activa el plugin, pone el sitio en
-español de Colombia, quita la guía de bienvenida del editor y crea tres páginas:
+[`blueprint.json`](blueprint.json) es la receta del sitio de demostración: activa el plugin y el tema
+[`cotizador-demo`](#sitio-de-demostración-tema-cotizador-demo), pone el sitio en español de Colombia, quita la
+guía de bienvenida del editor y el contenido de ejemplo de WordPress, y crea una página por marca más una con
+todas:
 
 | Página | Qué muestra |
 | --- | --- |
-| `/cotizador/` | Las dos marcas en la misma página (cada una con su tema, sin mezclarse) |
-| `/seguros-bolivar/` | Solo Seguros Bolívar |
-| `/jelpit/` | Solo Jelpit |
+| `/cotizador/` «Dos marcas» | El mismo bloque una vez por marca, lado a lado (cada una con su tema, sin mezclarse), y qué pasa al cotizar |
+| `/seguros-bolivar/` | Landing de Seguros Bolívar: portada con el formulario, coberturas, pasos, preguntas frecuentes y cierre |
+| `/jelpit/` | La misma landing con la marca Jelpit |
 
 Para ver el bloque en el editor: «Editar página» en la barra superior, o <http://127.0.0.1:9400/wp-admin/edit.php?post_type=page>.
 Para agregarlo a otra página: botón **+** → busca «Cotizador» → elige la marca en el panel **Cotizador**.
@@ -49,6 +53,7 @@ Para agregarlo a otra página: botón **+** → busca «Cotizador» → elige la
 ```
 wordpress/
   blueprint.json            receta de WordPress Playground (sitio de demostración)
+  cotizador-demo/           tema hijo de Twenty Twenty-Five, solo para el sitio de demostración (ver abajo)
   cotizador-hogar/          el plugin (esta carpeta es la que se instala en WordPress)
     cotizador-hogar.php     registra el módulo del componente, el script del editor y el bloque
     block.json              nombre, atributos (marca, endpoint) y archivos del bloque
@@ -76,6 +81,40 @@ wordpress/
 - **Por qué copiar los archivos y no cargarlos desde el servidor Node:** el servidor responde con
   `Cross-Origin-Resource-Policy: same-origin` (el navegador no deja que otro sitio use sus JS y CSS) y, además,
   así el plugin queda completo para instalarlo en cualquier WordPress.
+
+## Sitio de demostración (tema `cotizador-demo`)
+
+El plugin es el producto: se instala en cualquier WordPress y no depende de ningún tema. Para mostrarlo en un
+contexto realista, el sitio de Playground usa un **tema hijo de Twenty Twenty-Five** que arma las páginas
+alrededor del bloque, como lo haría un equipo de marketing con una landing de campaña.
+
+```
+cotizador-demo/
+  style.css            base neutra del sitio y diseño de las secciones (cabecera, portada, tarjetas, pasos…)
+  theme.json           anchos de contenido (720 px) y de secciones anchas (1200 px)
+  functions.php        carga los estilos en la página y en el editor
+  templates/page.html  páginas sin título automático: cada una trae su propia portada
+  parts/               cabecera y pie en español (el menú sale de las páginas publicadas)
+  inc/patrones.php     landing por marca y página «Dos marcas», como patrones de bloques
+  assets/marcas.css    generado por npm run build:wp (no se versiona)
+```
+
+- **Los colores de la página también salen de los tokens.** `npm run build:wp` copia las variables de cada
+  `public/themes/<marca>.css` (generadas desde `tokens/<marca>.json`) bajo la clase `.marca-<id>`. La portada, los
+  íconos, los pasos y la franja de cierre usan esas variables: si cambian los tokens de una marca (por ejemplo,
+  cuando llegue el Figma), cambian el formulario **y** su landing. `style.css` no escribe ningún color de marca a
+  mano; solo la base neutra del sitio (cabecera, pie y fondos grises).
+- **Una landing por marca, sin tocar el tema.** Los patrones se arman con la lista de marcas del plugin
+  (`cotizador_hogar_marcas()`): al agregar una marca al proyecto aparece su landing. Los títulos de portada de
+  Seguros Bolívar y Jelpit son propios; una marca nueva usa unos genéricos con su nombre.
+- **Bloques del núcleo, editables.** Las secciones son grupos, columnas, títulos, párrafos, listas, botones y
+  detalles (preguntas frecuentes) con clases del tema. El editor las abre sin avisos de «contenido inesperado»
+  (comprobado en WordPress 7.1: los 171 bloques de las tres páginas son válidos) y se ven igual que publicadas.
+- **Patrones reutilizables.** Además de crear las páginas, quedan en el insertador del editor (categoría
+  «Cotizador Seguro de Hogar») y se ofrecen al crear una página nueva: otra campaña parte de la misma landing.
+- **Contenido honesto.** Las coberturas son ejemplos de un seguro de hogar y la página lo dice; las preguntas
+  frecuentes repiten las reglas reales del formulario (rango del valor del inmueble, pasaporte con letras, pago
+  que se puede reintentar). El pie aclara que Marketing Cloud y la pasarela son simulados.
 
 ## Seguridad
 
@@ -122,12 +161,14 @@ endpoint del sitio. Las comillas y etiquetas dentro de una URL se eliminan.
 `npm test` incluye [`test/wordpress/plugin.test.js`](../test/wordpress/plugin.test.js): el build copia el
 componente y todo lo que importa (byte a byte, sin código del servidor ni archivos viejos) y falla con
 instrucciones si falta un tema; `block.json`, el PHP, `editor.js` y el blueprint coinciden; `render.php` escapa
-cada atributo; y el plugin no menciona llaves ni tokens.
+cada atributo; y el plugin no menciona llaves ni tokens. Del tema de demostración: `marcas.css` trae las mismas
+variables de cada tema de marca; `style.css` solo usa variables que existen en todas las marcas y no escribe a
+mano ningún color de marca; y los patrones crean una landing por cada marca del plugin.
 
 El recorrido completo se comprobó con WordPress 7.1 en Playground, el servidor propio y Mockoon: desde
 `/seguros-bolivar/` y desde `/jelpit/` el envío llega al checkout simulado, también con la pasarela lenta (8 s) y
 con un pago rechazado seguido de «Reintentar pago». El navegador solo llamó a `http://localhost:3000/api/cotizaciones`.
 
-| Página publicada (dos marcas) | Éxito antes de ir al pago | Editor: cambio de marca |
+| Página «Dos marcas» | Éxito antes de ir al pago | Editor: la marca se elige en el panel |
 | --- | --- | --- |
 | ![](../docs/capturas/wordpress-pagina-dos-marcas.png) | ![](../docs/capturas/wordpress-exito-jelpit.png) | ![](../docs/capturas/wordpress-editor-seguros-bolivar.png) |

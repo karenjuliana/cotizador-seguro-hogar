@@ -14,6 +14,8 @@ presentación. Cada fase agrega su entrada al terminar.
 | 2026-12-06 | 6 · Bloque de WordPress | Claude Code (modelo Claude Opus 5.5), WordPress Playground CLI y Google Chrome sin ventana manejado por la IA | Diseñar y escribir el plugin `wordpress/cotizador-hogar/` (bloque dinámico con `block.json`, `render.php` con atributos escapados, editor en JavaScript plano con vista previa real del formulario y selector de marca), el build `npm run build:wp` (sigue los `import` del componente y copia temas y marcas) y el *blueprint* de WordPress Playground con páginas de demostración; revisar la sintaxis PHP con el PHP de Playground (7.4 y 8.3, sin instalar PHP); 12 pruebas automáticas nuevas (426 en total); recorrido real en WordPress 7.1 con el servidor propio y Mockoon (envío desde cada marca hasta el checkout, también con pasarela lenta y con pago rechazado + reintento), `render.php` con valores hostiles, búsqueda de datos personales en el log (cero coincidencias) y capturas del editor y de la página publicada. | Revisar que el bloque se entienda en el editor y decidir si el `endpoint` de cada bloque puede apuntar a cualquier servidor (elegido: solo al mismo servidor configurado para el sitio). |
 | 2026-12-06 | 7 · Documentación y diagramas | Claude Code (modelo Claude Opus 5.5) y Google Chrome sin ventana manejado por la IA | Reescribir el `README.md` para quien evalúa (qué resuelve, cómo correrlo paso a paso, cómo provocar cada fallo, API del servidor, supuestos y hallazgos, matriz requisito → evidencia); dibujar en Mermaid el diagrama de arquitectura y dos diagramas de secuencia del flujo con sus fallos, revisando el orden real de los pasos en el código del servidor; exportarlos a PNG para la presentación (`docs/diagramas/`); comprobar cada afirmación del README contra el código y los logs reales de las fases anteriores; probar los `curl` del README contra un servidor aislado; revisar los 93 enlaces y anclas de la documentación con un verificador (cero rotos) y buscar los secretos del `.env` en los archivos cambiados (cero coincidencias). | Revisar que el README se entienda sin conocer el proyecto y que los supuestos y preguntas a la empresa sean los que quiere sustentar. |
 | 2026-12-06 | Ajuste · Número de documento del pasaporte | Claude Code (modelo Claude Opus 5.5) y Google Chrome sin ventana manejado por la IA | Implementar la decisión de la persona: el pasaporte acepta 6 a 12 letras o números y la cédula y la cédula de extranjería, solo dígitos. Regla compartida en `src/shared/validation.js` (el número se valida con el tipo de documento como contexto, en el formulario y en el servidor); filtro en el formulario que solo deja escribir lo que admite el tipo, con teclado, mayúsculas y ayuda según el tipo; 34 pruebas automáticas nuevas (460 en total), entre ellas inyección con pasaporte y la fila de la Data Extension (`PAAB123456`); recorrido en Chrome del campo (teclear, pegar, cambiar de tipo con letras escritas, envío con pasaporte); actualización de la documentación. | **Decidió** que el pasaporte acepte letras porque así son los pasaportes reales, y que se presente como un problema identificado en el paquete y como una decisión de diseño. |
+| 2026-12-06 | 8 · Evidencias: capturas y video | Claude Code (modelo Claude Opus 5.5) y Google Chrome sin ventana manejado por la IA | Tomar 24 capturas del componente en las dos marcas (vacío, error, cargando, éxito, pago rechazado, los demás fallos, pasaporte con letras, celular y las dos marcas lado a lado) con un script temporal que llena el formulario como una persona y espera cada estado, usando las respuestas simuladas de la demo para no mover los contadores del mock; escribir el índice `docs/capturas/README.md`; calcular qué envío cae en cada fallo y ensayar el guion completo del video en una copia aislada del servidor y del mock (otros puertos y otra base), midiendo tiempos y eventos del log; preparar una vista resumida y legible de los logs para el video con `jq`, y comprobar que el log completo no contiene los datos inventados que se escriben en cámara (cero coincidencias). | Grabar y narrar el video, revisar que no se vea nada sensible, subirlo y comprobar que el enlace abre sin iniciar sesión; revisar que las capturas representen bien las dos marcas. |
+| 2026-12-06 | Ajuste · Diseño del sitio de WordPress | Claude Code (modelo Claude Opus 5.5), WordPress Playground CLI y Google Chrome sin ventana manejado por la IA | Diseñar y escribir el tema hijo `wordpress/cotizador-demo/` (Twenty Twenty-Five): cabecera y pie en español, una landing por marca (portada con el formulario, coberturas, pasos, preguntas frecuentes y cierre) y la página «Dos marcas», como patrones de bloques del núcleo; extender `npm run build:wp` para que los colores de cada landing salgan de los mismos tokens del formulario (`assets/marcas.css`); actualizar el *blueprint* (activa el tema, quita el contenido de ejemplo y crea las páginas con los patrones); 5 pruebas nuevas (465 en total); revisar en Chrome las tres páginas en escritorio, 860 px y celular, comprobar en el editor de WordPress 7.1 que los 171 bloques son válidos y rehacer las cinco capturas de WordPress (las dos de éxito con un envío real desde cada landing hasta el enlace de pago; el log no guardó ninguno de los datos escritos). | Pedir un diseño más elaborado antes de grabar el video y revisar que el sitio represente bien a las dos marcas. |
 
 ## Hallazgos de la Fase 0 que la IA ayudó a detectar
 
@@ -166,3 +168,45 @@ presentación. Cada fase agrega su entrada al terminar.
 - **El servidor en marcha no toma el cambio solo:** carga las reglas al arrancar, así que hay que reiniciarlo
   (`npm start`) para que acepte pasaportes con letras. Las copias del plugin de WordPress se regeneran con
   `npm run build:wp`.
+
+## Hallazgos de la Fase 8 que la IA ayudó a detectar
+
+- **Ensayar sin mover los contadores del mock:** el mock decide cuándo fallar contando llamadas, y Mockoon y el
+  servidor estaban en marcha. Las capturas se tomaron con las respuestas simuladas de la demo, y el guion del video se
+  ensayó en una copia aislada (servidor y mock en otros puertos, base de datos propia). El enlace de pago del mock
+  trae el puerto 3001 escrito a mano, así que la copia temporal del mock necesitó ese ajuste (y se borró al terminar,
+  porque contiene las credenciales de prueba).
+- **Cinco minutos alcanzan si un envío muestra varias cosas:** con dos envíos previos de calentamiento, el primer
+  envío en cámara llega al checkout y, de paso, muestra el token vencido renovado, la pasarela lenta con su aviso y
+  un `503` reintentado. El siguiente da el pago rechazado y su reintento.
+- **Mockoon imprime un token al arrancar:** Mockoon CLI 9 muestra un «Admin API token» autogenerado. No es una
+  credencial de la empresa, pero en un video que demuestra que no hay tokens a la vista no debe aparecer: el guion
+  lo corre en segundo plano.
+- **El nivel del log es texto:** pino escribe `"info"` o `"warn"`, no un número. El primer filtro de `jq` comparaba
+  con números y pintaba todas las líneas como error; se detectó al probarlo y se corrigió.
+- **La espera de la cola, medida:** con Mockoon apagado, el servidor reintenta tres veces y responde «Recibimos tus
+  datos» a los 3,5 s; si Mockoon vuelve antes de 10 s, el lead se entrega entre 10 y 20 s después (14 s en el
+  ensayo). Si tarda más, la siguiente ronda espera 20 s más.
+- **Un lead pendiente puede arruinar la siguiente toma:** si una toma se corta con Mockoon apagado, ese lead se
+  entrega cuando Mockoon vuelve, consume una llamada y corre toda la secuencia de fallos. El guion pide esperar
+  `cola.entregado` antes de reiniciar los contadores.
+
+## Hallazgos del ajuste del diseño de WordPress que la IA ayudó a detectar
+
+- **Separar el producto de la vitrina:** el diseño de las páginas va en un tema hijo, no en el plugin. El bloque se
+  sigue instalando en cualquier WordPress sin arrastrar estilos de una campaña.
+- **Un solo origen para los colores:** escribir los verdes y morados de cada marca en el CSS del tema los habría
+  duplicado. El build reutiliza las variables generadas desde los tokens bajo la clase `.marca-<id>`, y una prueba
+  falla si el tema escribe a mano un color de marca o usa una variable que alguna marca no tiene.
+- **El editor también es parte de la demo:** un contenido mal armado abre con el aviso «este bloque contiene
+  contenido inesperado». Las secciones se arman con funciones que producen el mismo HTML que guardaría el editor, y
+  se comprobó en WordPress 7.1 que los 171 bloques de las tres páginas son válidos.
+- **El tamaño de la grabación:** el guion pone Chrome al 60 % de la pantalla (≈ 860 px). A ese ancho las cuatro
+  tarjetas no cabían y una palabra se partía; entre 782 y 1100 px pasan a 2 × 2. La causa de que no cupieran ni así
+  era el `box-sizing` de las columnas (el relleno se sumaba al 50 %).
+- **Un WordPress abierto no toma el cambio:** las páginas se crean al arrancar Playground; hay que detenerlo y
+  volver a lanzarlo para ver el diseño nuevo.
+- **Las capturas con envío real mueven los contadores del mock:** la IA envió el primero sin revisar que el servidor
+  ya estaba preparado para grabar (calentamiento hecho), y consumió el envío que el video usa para mostrar el token
+  vencido. Hubo que repetir la preparación. Desde entonces: tomar las capturas con envío real **antes** de preparar
+  la grabación, o revisar el log del servidor antes de enviar.

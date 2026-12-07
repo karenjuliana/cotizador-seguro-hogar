@@ -9,7 +9,8 @@ persona. El mismo formulario se entrega también como **bloque de WordPress**.
 > de pago están **simulados** con Mockoon, usando el archivo que viene en el paquete de la prueba.
 
 **Documentación:** [Data Extension](docs/data-extension.md) · [Fallos y seguridad](docs/fallos-y-seguridad.md) ·
-[Agregar una marca](docs/agregar-marca.md) · [Bloque de WordPress](wordpress/README.md) · [Uso de IA](docs/uso-ia.md)
+[Agregar una marca](docs/agregar-marca.md) · [Bloque de WordPress](wordpress/README.md) · [Capturas](docs/capturas/README.md) ·
+[Uso de IA](docs/uso-ia.md)
 
 ## Contenido
 
@@ -45,7 +46,8 @@ persona. El mismo formulario se entrega también como **bloque de WordPress**.
 
 <img src="docs/capturas/wordpress-pagina-dos-marcas.png" alt="El mismo formulario con las marcas Seguros Bolívar y Jelpit en una página de WordPress" width="380">
 
-*El mismo componente con las dos marcas, dentro de una página de WordPress.*
+*El mismo componente con las dos marcas, dentro de una página de WordPress.* Cada estado (vacío, error, cargando,
+éxito, pago rechazado y los demás fallos) en las dos marcas: [docs/capturas](docs/capturas/README.md).
 
 ---
 
@@ -335,10 +337,11 @@ seguridad del bloque y cómo instalarlo en un WordPress real están en [wordpres
 npm test
 ```
 
-Corre 460 pruebas con `node --test`, sin Mockoon ni `.env` (usan un Marketing Cloud simulado con las mismas reglas
+Corre 465 pruebas con `node --test`, sin Mockoon ni `.env` (usan un Marketing Cloud simulado con las mismas reglas
 del mock): validación e inyección (también el pasaporte con letras), armado de la fila de la Data Extension, token, reintentos, idempotencia, cola,
 pago, endurecimiento HTTP, **logs sin datos personales**, el componente (ningún color ni medida escritos a mano,
-contraste WCAG AA de cada marca, cada respuesta del servidor lleva a su estado) y el plugin de WordPress.
+contraste WCAG AA de cada marca, cada respuesta del servidor lleva a su estado), el plugin de WordPress y el tema
+de su sitio de demostración.
 
 ---
 
@@ -522,7 +525,7 @@ test/                     pruebas con node --test (shared/, server/, client/, wo
 docs/                     data-extension.md, fallos-y-seguridad.md, agregar-marca.md, uso-ia.md,
                           diagramas/ (imágenes de los diagramas) y capturas/
 scripts/                  build-tokens.js, contraste.js (WCAG), build-wp.js y servidor-demo.js (demo sin servidor)
-wordpress/                plugin cotizador-hogar/ (bloque) y blueprint.json (sitio de demostración en Playground)
+wordpress/                plugin cotizador-hogar/ (bloque), tema cotizador-demo/ y blueprint.json (sitio de demostración en Playground)
 data/                     base SQLite local y registros (se crea al correr; ignorada por git)
 ```
 

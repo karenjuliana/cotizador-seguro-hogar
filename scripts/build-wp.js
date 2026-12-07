@@ -20,8 +20,13 @@
  * - `assets/` se borra y se vuelve a crear en cada build (sin archivos viejos). Es generada: no se sube al
  *   repositorio (`wordpress/.gitignore`).
  *
- * Con `--playground`, después del build abre WordPress Playground con el plugin montado y la página de
- * demostración (ver wordpress/README.md):  npm run build:wp -- --playground
+ * También prepara el tema del sitio de demostración (`wordpress/cotizador-demo/`, tema hijo de Twenty
+ * Twenty-Five): escribe `assets/marcas.css` con las variables de cada marca (las de public/themes/<marca>.css)
+ * bajo la clase `.marca-<id>`. Así las secciones de cada landing (portada, tarjetas, franja de cierre) usan los
+ * mismos colores y fuentes que el formulario: cambiar tokens/<marca>.json cambia los dos.
+ *
+ * Con `--playground`, después del build abre WordPress Playground con el plugin y el tema montados y las
+ * páginas de demostración (ver wordpress/README.md):  npm run build:wp -- --playground
  */
 import { cp, mkdir, readFile, rm, writeFile, access } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -33,6 +38,7 @@ const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const CARPETA_SRC = path.join(RAIZ, 'src');
 const CARPETA_TEMAS = path.join(RAIZ, 'public', 'themes');
 const CARPETA_PLUGIN = path.join(RAIZ, 'wordpress', 'cotizador-hogar');
+const CARPETA_TEMA_DEMO = path.join(RAIZ, 'wordpress', 'cotizador-demo');
 const ENTRADA = path.join(CARPETA_SRC, 'client', 'cotizador-hogar.js');
 
 /** Versión fija de WordPress Playground CLI (la probada con este plugin): el resultado es repetible. */
@@ -133,7 +139,56 @@ export async function construirPlugin({
   return { destino, modulos, temas, marcas };
 }
 
-/** Abre WordPress Playground con el plugin montado y el blueprint de la demostración (no vuelve hasta Ctrl + C). */
+/**
+ * Pasa el CSS de una marca (public/themes/<id>.css) a la clase `.marca-<id>` del tema de demostración: las
+ * mismas variables `--ch-*`, con otro selector. Los `@import` (fuentes) se devuelven aparte porque deben ir al
+ * principio del archivo.
+ * @param {string} css contenido de public/themes/<id>.css
+ * @param {string} id id de la marca
+ * @returns {{ imports: string[], regla: string }}
+ */
+export function variablesDeMarca(css, id) {
+  const selector = `cotizador-hogar[marca="${id}"]`;
+  const inicio = css.indexOf(`${selector} {`);
+  const apertura = inicio === -1 ? -1 : css.indexOf('{', inicio);
+  const cierre = apertura === -1 ? -1 : css.indexOf('}', apertura);
+  if (cierre === -1) {
+    throw new Error(`public/themes/${id}.css no tiene la regla ${selector} { … }: ejecuta npm run build:tokens`);
+  }
+  const imports = css.match(/^@import\s+url\([^)]*\)\s*;$/gm) ?? [];
+  return { imports, regla: `.marca-${id} {${css.slice(apertura + 1, cierre)}}\n` };
+}
+
+/**
+ * Escribe `assets/marcas.css` del tema de demostración (una regla `.marca-<id>` por marca).
+ * @param {{ destino?: string, carpetaTemas?: string }} [opciones] archivo de salida y carpeta de los temas
+ * @returns {Promise<{ destino: string, marcas: string[] }>}
+ */
+export async function construirTemaDemo({
+  destino = path.join(CARPETA_TEMA_DEMO, 'assets', 'marcas.css'),
+  carpetaTemas = CARPETA_TEMAS,
+} = {}) {
+  const ids = Object.keys(MARCAS);
+  const imports = new Set();
+  const reglas = [];
+  for (const id of ids) {
+    const resultado = variablesDeMarca(await readFile(path.join(carpetaTemas, `${id}.css`), 'utf8'), id);
+    resultado.imports.forEach((i) => imports.add(i));
+    reglas.push(resultado.regla);
+  }
+  const encabezado =
+    '/**\n * Variables de cada marca para las secciones del sitio de demostración (tema cotizador-demo).\n' +
+    ' * ARCHIVO GENERADO por npm run build:wp desde public/themes/<marca>.css (que sale de tokens/): no lo edites.\n' +
+    ' * Mismas variables que el formulario, con la clase .marca-<id> en lugar de cotizador-hogar[marca="<id>"].\n */\n\n';
+  await mkdir(path.dirname(destino), { recursive: true });
+  await writeFile(destino, `${encabezado}${[...imports].join('\n')}\n\n${reglas.join('\n')}`);
+  return { destino, marcas: ids };
+}
+
+/**
+ * Abre WordPress Playground con el plugin y el tema montados y el blueprint de la demostración (no vuelve hasta
+ * Ctrl + C).
+ */
 function abrirPlayground() {
   const argumentos = [
     '-y',
@@ -143,6 +198,7 @@ function abrirPlayground() {
     `--php=${VERSION_PHP}`,
     `--port=${PUERTO_WORDPRESS}`,
     `--mount=${CARPETA_PLUGIN}:/wordpress/wp-content/plugins/cotizador-hogar`,
+    `--mount=${CARPETA_TEMA_DEMO}:/wordpress/wp-content/themes/cotizador-demo`,
     `--blueprint=${path.join(RAIZ, 'wordpress', 'blueprint.json')}`,
     '--login',
   ];
@@ -163,6 +219,8 @@ if (esComando) {
     console.log(`  ${modulos.length} módulos del componente → ${relativo(destino)}/client y /shared`);
     console.log(`  ${temas.length} temas → ${relativo(destino)}/themes (${temas.join(', ')})`);
     console.log(`  marcas del selector: ${marcas.map((m) => m.nombre).join(', ')}`);
+    const tema = await construirTemaDemo();
+    console.log(`Tema de demostración: ${relativo(tema.destino)} (${tema.marcas.length} marcas)`);
     if (process.argv.includes('--playground')) abrirPlayground();
   } catch (error) {
     console.error(`build:wp falló: ${error.message}`);

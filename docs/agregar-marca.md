@@ -113,7 +113,9 @@ O, sin el `<link>`, con el atributo `temas` (el componente agrega el CSS de su m
 <cotizador-hogar marca="mi-marca" temas="themes/" endpoint="/api/cotizaciones"></cotizador-hogar>
 ```
 
-En WordPress, después del build, vuelve a copiar los recursos al plugin con `npm run build:wp`.
+En WordPress, después del build, vuelve a copiar los recursos al plugin con `npm run build:wp`. El mismo comando
+prepara los colores de la marca para el sitio de demostración: al abrir Playground aparece su landing
+(`/<id>/`), con títulos genéricos que se pueden personalizar en `wordpress/cotizador-demo/inc/patrones.php`.
 
 ### 5. Comprobar
 

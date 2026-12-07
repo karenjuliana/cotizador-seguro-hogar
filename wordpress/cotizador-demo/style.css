@@ -1,0 +1,901 @@
+/*
+Theme Name: Cotizador Demo
+Template: twentytwentyfive
+Description: Tema hijo de Twenty Twenty-Five para el sitio de demostración del bloque «Cotizador Seguro de Hogar»: una landing por marca y una página con todas las marcas. Los colores y fuentes de cada marca salen de sus tokens (assets/marcas.css, que genera npm run build:wp).
+Version: 0.1.0
+Requires at least: 6.5
+Tested up to: 7.1
+Requires PHP: 7.4
+Text Domain: cotizador-demo
+*/
+
+/*
+ * Dos capas de color:
+ *  - Base neutra del sitio (--demo-*): cabecera, pie, textos y fondos. No pertenece a ninguna marca.
+ *  - Color de marca (--ch-*): solo dentro de una sección con la clase .marca-<id>. Son las mismas variables del
+ *    formulario, generadas desde tokens/<marca>.json; aquí no hay ningún color de marca escrito a mano.
+ * Cada var(--ch-…) lleva un valor neutro de respaldo para las secciones sin marca (la página «Dos marcas»).
+ */
+
+:root {
+	--demo-tinta: #15171c;
+	--demo-texto: #3e4451;
+	--demo-suave: #5c6373;
+	--demo-fondo: #f6f5f1;
+	--demo-linea: #e4e1da;
+	--demo-blanco: #ffffff;
+	--demo-radio: 1rem;
+	--demo-radio-grande: 1.375rem;
+	--demo-sombra: 0 1px 2px rgb(21 23 28 / 0.05), 0 14px 36px -16px rgb(21 23 28 / 0.18);
+	--demo-seccion: clamp(3.5rem, 8vw, 6rem);
+	--demo-cabecera-alto: 4.5rem;
+
+	/* Íconos (Material Symbols, licencia Apache 2.0) como máscaras: toman el color de la marca con background. */
+	--demo-icono-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E");
+	--demo-icono-casa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'/%3E%3C/svg%3E");
+	--demo-icono-sofa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11v2h10v-2c0-1.86 1.28-3.41 3-3.86V6c0-1.65-1.35-3-3-3H7C5.35 3 4 4.35 4 6v1.14c1.72.45 3 2 3 3.86zm14-1c-1.1 0-2 .9-2 2v3H5v-3c0-1.1-.9-2-2-2s-2 .9-2 2v5c0 1.1.9 2 2 2v2h2v-2h14v2h2v-2c1.1 0 2-.9 2-2v-5c0-1.1-.9-2-2-2z'/%3E%3C/svg%3E");
+	--demo-icono-gota: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.7c-5.3 4.6-8 8.5-8 11.8 0 5 3.8 8.2 8 8.2s8-3.2 8-8.2c0-3.3-2.7-7.2-8-11.8z'/%3E%3C/svg%3E");
+	--demo-icono-herramienta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z'/%3E%3C/svg%3E");
+	--demo-icono-candado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'/%3E%3C/svg%3E");
+	--demo-icono-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z'/%3E%3C/svg%3E");
+}
+
+html {
+	scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+}
+
+/* Relleno y borde dentro del ancho: así dos tarjetas al 50 % caben en una fila. */
+.demo-seccion .wp-block-column {
+	box-sizing: border-box;
+}
+
+/* Las secciones van pegadas: cada una trae su propio fondo y su espacio interno. */
+.wp-block-post-content > .demo-seccion,
+.is-root-container > .demo-seccion,
+.wp-site-blocks > footer.wp-block-template-part {
+	margin-block: 0;
+}
+
+.demo-seccion {
+	position: relative;
+	padding-block: var(--demo-seccion);
+}
+
+#cotizar {
+	scroll-margin-top: calc(var(--demo-cabecera-alto) + 2rem);
+}
+
+/* ---------------------------------------------------------------- Cabecera */
+
+.wp-site-blocks > header.wp-block-template-part {
+	position: sticky;
+	top: 0;
+	z-index: 100;
+}
+
+.admin-bar .wp-site-blocks > header.wp-block-template-part {
+	top: var(--wp-admin--admin-bar--height, 32px);
+}
+
+@media (max-width: 600px) {
+	.admin-bar .wp-site-blocks > header.wp-block-template-part {
+		top: 0;
+	}
+}
+
+.demo-cabecera {
+	padding-block: 0.875rem;
+	border-bottom: 1px solid var(--demo-linea);
+	background: rgb(255 255 255 / 0.88);
+	backdrop-filter: saturate(1.8) blur(14px);
+}
+
+.demo-cabecera .demo-cabecera__fila {
+	gap: 1.5rem;
+}
+
+.demo-logo {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+}
+
+.demo-logo a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.625rem;
+	color: var(--demo-tinta);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+/* En pantallas angostas, la cabecera deja solo el nombre (sin la etiqueta «Demo»). */
+@media (max-width: 600px) {
+	.demo-cabecera .demo-logo {
+		font-size: 0.9375rem;
+	}
+
+	.demo-cabecera .demo-logo a::after {
+		display: none;
+	}
+}
+
+.demo-logo a::before {
+	content: "";
+	flex: none;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 0.75rem;
+	background: var(--demo-tinta) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'/%3E%3C/svg%3E") center / 1.25rem no-repeat;
+}
+
+.demo-logo span {
+	font-weight: 500;
+	color: var(--demo-suave);
+}
+
+.demo-logo a::after {
+	content: "Demo";
+	padding: 0.2rem 0.55rem;
+	border: 1px solid var(--demo-linea);
+	border-radius: 999px;
+	background: var(--demo-fondo);
+	color: var(--demo-suave);
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.demo-menu .wp-block-navigation__container {
+	gap: 0.25rem;
+}
+
+.demo-menu .wp-block-navigation-item__content {
+	padding: 0.5rem 0.95rem;
+	border-radius: 999px;
+	color: var(--demo-texto);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	text-decoration: none;
+	transition: background-color 0.15s, color 0.15s;
+}
+
+.demo-menu .wp-block-navigation-item__content:hover,
+.demo-menu .wp-block-navigation-item__content:focus-visible {
+	background: var(--demo-fondo);
+	color: var(--demo-tinta);
+}
+
+.demo-menu .wp-block-navigation-item__content[aria-current="page"] {
+	background: var(--demo-tinta);
+	color: var(--demo-blanco);
+}
+
+/* ---------------------------------------------------------------- Textos comunes */
+
+.demo-antetitulo {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: fit-content;
+	padding: 0.35rem 0.85rem;
+	border-radius: 999px;
+	background: var(--demo-blanco);
+	box-shadow: inset 0 0 0 1px var(--demo-linea);
+	color: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	font-size: 0.8125rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+.demo-antetitulo::before {
+	content: "";
+	flex: none;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--ch-color-encabezado-acento, var(--demo-tinta));
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ch-color-encabezado-acento, var(--demo-tinta)) 25%, transparent);
+}
+
+.demo-seccion .demo-seccion__titulo {
+	margin-block-start: 1rem;
+	color: var(--demo-tinta);
+	font-family: var(--ch-fuente-familia-titulo, inherit);
+	font-size: clamp(1.875rem, 3.4vw, 2.625rem);
+	font-weight: var(--ch-fuente-peso-titulo, 700);
+	letter-spacing: -0.02em;
+	line-height: 1.1;
+	text-wrap: balance;
+}
+
+.demo-seccion .demo-seccion__bajada {
+	margin-block-start: 0.875rem;
+	color: var(--demo-suave);
+	font-size: 1.0625rem;
+	line-height: 1.6;
+	text-wrap: pretty;
+}
+
+/* Encabezado centrado de una sección (cuando sus textos van directo en la sección, no en columnas). */
+.demo-seccion > .demo-antetitulo,
+.demo-seccion > .demo-seccion__titulo,
+.demo-seccion > .demo-seccion__bajada {
+	margin-inline: auto;
+	text-align: center;
+}
+
+/* ---------------------------------------------------------------- Portada (hero) */
+
+.demo-hero {
+	overflow: clip;
+	isolation: isolate;
+	padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(3rem, 7vw, 5.5rem);
+	background: var(--ch-color-superficie-sutil, var(--demo-fondo));
+}
+
+/* Formas de fondo con los colores de la marca. */
+.demo-hero::before,
+.demo-hero::after {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	border-radius: 50%;
+	pointer-events: none;
+}
+
+.demo-hero::before {
+	top: -20rem;
+	right: -16rem;
+	width: 52rem;
+	aspect-ratio: 1;
+	background: radial-gradient(closest-side, color-mix(in srgb, var(--ch-color-encabezado-acento, transparent) 45%, transparent), transparent);
+}
+
+.demo-hero::after {
+	bottom: -16rem;
+	left: -12rem;
+	width: 30rem;
+	aspect-ratio: 1;
+	background: radial-gradient(closest-side, color-mix(in srgb, var(--ch-color-encabezado-fondo, transparent) 9%, transparent), transparent);
+}
+
+.wp-block-columns.demo-hero__columnas {
+	align-items: flex-start;
+	gap: clamp(2rem, 5vw, 4.5rem);
+}
+
+@media (min-width: 782px) {
+	.wp-block-columns.demo-hero__columnas > .demo-hero__texto {
+		position: sticky;
+		top: calc(var(--demo-cabecera-alto) + 3rem);
+		flex: 1 1 0;
+		padding-block-start: 1.5rem;
+	}
+
+	.wp-block-columns.demo-hero__columnas > .demo-hero__formulario {
+		flex: 1.2 1 0;
+	}
+}
+
+.demo-seccion .demo-hero__titulo {
+	margin-block-start: 1.25rem;
+	color: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	font-family: var(--ch-fuente-familia-titulo, inherit);
+	font-size: clamp(2.375rem, 4.6vw, 3.75rem);
+	font-weight: var(--ch-fuente-peso-titulo, 800);
+	letter-spacing: -0.025em;
+	line-height: 1.04;
+	text-wrap: balance;
+}
+
+.demo-seccion .demo-hero__bajada {
+	max-width: 34rem;
+	margin-block-start: 1.25rem;
+	color: var(--demo-texto);
+	font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+	line-height: 1.55;
+	text-wrap: pretty;
+}
+
+.demo-seccion .demo-lista-check {
+	display: grid;
+	gap: 0.875rem;
+	margin-block-start: 2rem;
+	padding: 0;
+	list-style: none;
+}
+
+.demo-lista-check li {
+	position: relative;
+	padding-inline-start: 2.375rem;
+	color: var(--demo-tinta);
+	font-size: 1.0625rem;
+	line-height: 1.5;
+}
+
+.demo-lista-check li::before,
+.demo-lista-check li::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+}
+
+.demo-lista-check li::before {
+	width: 1.625rem;
+	height: 1.625rem;
+	border-radius: 50%;
+	background: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+}
+
+.demo-lista-check li::after {
+	top: 0.3125rem;
+	left: 0.3125rem;
+	width: 1rem;
+	height: 1rem;
+	background: var(--ch-color-encabezado-acento, var(--demo-blanco));
+	mask: var(--demo-icono-check) center / contain no-repeat;
+}
+
+.demo-seccion .demo-confianza {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	max-width: 34rem;
+	margin-block-start: 2rem;
+	padding: 1rem 1.125rem;
+	border-radius: var(--demo-radio);
+	background: rgb(255 255 255 / 0.75);
+	box-shadow: inset 0 0 0 1px var(--demo-linea);
+	color: var(--demo-texto);
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+.demo-confianza::before {
+	content: "";
+	flex: none;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin-top: 0.0625rem;
+	background: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	mask: var(--demo-icono-candado) center / contain no-repeat;
+}
+
+/* Portada neutra (página «Dos marcas»): centrada, con una trama de puntos. */
+.demo-hero--neutro {
+	background-color: var(--demo-fondo);
+	background-image: radial-gradient(rgb(21 23 28 / 0.08) 1px, transparent 1.6px);
+	background-size: 22px 22px;
+	text-align: center;
+}
+
+.demo-hero--neutro > * {
+	margin-inline: auto;
+}
+
+.demo-hero--neutro .demo-hero__bajada {
+	margin-inline: auto;
+	max-width: 40rem;
+}
+
+/* ---------------------------------------------------------------- Botones */
+
+.demo-seccion .wp-block-buttons {
+	gap: 0.75rem;
+	margin-block-start: 2rem;
+}
+
+.demo-hero--neutro .wp-block-buttons,
+.demo-cierre .wp-block-buttons {
+	justify-content: center;
+}
+
+.demo-seccion .wp-block-button .wp-block-button__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.875rem 1.5rem;
+	border-radius: var(--ch-radio-boton, 999px);
+	background: var(--ch-color-accion-primario, var(--demo-tinta));
+	color: var(--ch-color-accion-primario-texto, var(--demo-blanco));
+	font-family: var(--ch-fuente-familia-texto, inherit);
+	font-size: 1rem;
+	font-weight: 700;
+	text-decoration: none;
+	transition: background-color 0.15s, transform 0.15s;
+}
+
+.demo-seccion .wp-block-button .wp-block-button__link::after {
+	content: "";
+	width: 1.125rem;
+	height: 1.125rem;
+	background: currentColor;
+	mask: var(--demo-icono-flecha) center / contain no-repeat;
+}
+
+.demo-seccion .wp-block-button .wp-block-button__link:hover {
+	background: var(--ch-color-accion-primario-hover, #000);
+	transform: translateY(-1px);
+}
+
+.demo-seccion .wp-block-button.is-style-outline .wp-block-button__link {
+	background: var(--demo-blanco);
+	box-shadow: inset 0 0 0 1.5px var(--demo-tinta);
+	color: var(--demo-tinta);
+}
+
+.demo-seccion .wp-block-button.is-style-outline .wp-block-button__link:hover {
+	background: var(--demo-tinta);
+	color: var(--demo-blanco);
+}
+
+/* ---------------------------------------------------------------- Tarjetas (coberturas) */
+
+.wp-block-columns.demo-tarjetas {
+	gap: 1.25rem;
+	margin-block-start: 3rem;
+}
+
+.demo-seccion .demo-tarjeta {
+	position: relative;
+	padding: 5rem 1.5rem 1.625rem;
+	border: 1px solid var(--demo-linea);
+	border-radius: var(--demo-radio-grande);
+	background: var(--demo-blanco);
+	box-shadow: var(--demo-sombra);
+	transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.demo-tarjeta:hover {
+	transform: translateY(-4px);
+	box-shadow: 0 1px 2px rgb(21 23 28 / 0.05), 0 22px 44px -18px rgb(21 23 28 / 0.25);
+}
+
+.demo-tarjeta::before,
+.demo-tarjeta::after {
+	content: "";
+	position: absolute;
+}
+
+.demo-tarjeta::before {
+	top: 1.5rem;
+	left: 1.5rem;
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: 0.875rem;
+	background: var(--ch-color-superficie-sutil, var(--demo-fondo));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-color-encabezado-fondo, var(--demo-tinta)) 12%, transparent);
+}
+
+.demo-tarjeta::after {
+	top: 2.125rem;
+	left: 2.125rem;
+	width: 1.5rem;
+	height: 1.5rem;
+	background: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	mask: var(--demo-icono, var(--demo-icono-casa)) center / contain no-repeat;
+}
+
+.demo-icono--casa { --demo-icono: var(--demo-icono-casa); }
+.demo-icono--sofa { --demo-icono: var(--demo-icono-sofa); }
+.demo-icono--gota { --demo-icono: var(--demo-icono-gota); }
+.demo-icono--herramienta { --demo-icono: var(--demo-icono-herramienta); }
+
+.demo-tarjeta h3 {
+	margin: 0;
+	color: var(--demo-tinta);
+	font-size: 1.1875rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	line-height: 1.3;
+}
+
+.demo-tarjeta p {
+	margin-block-start: 0.5rem;
+	color: var(--demo-texto);
+	font-size: 0.96875rem;
+	line-height: 1.55;
+}
+
+.demo-seccion .demo-nota {
+	margin-block-start: 1.75rem;
+	color: var(--demo-suave);
+	font-size: 0.875rem;
+	text-align: center;
+}
+
+/* ---------------------------------------------------------------- Pasos */
+
+.demo-seccion--fondo {
+	background: var(--demo-fondo);
+}
+
+.wp-block-columns.demo-pasos {
+	gap: 1.5rem;
+	margin-block-start: 3rem;
+	counter-reset: paso;
+}
+
+.demo-seccion .demo-paso {
+	position: relative;
+	counter-increment: paso;
+}
+
+.demo-paso::before {
+	content: counter(paso);
+	display: grid;
+	place-items: center;
+	width: 3.25rem;
+	height: 3.25rem;
+	margin-bottom: 1.25rem;
+	border-radius: 50%;
+	background: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	box-shadow: 0 0 0 6px color-mix(in srgb, var(--ch-color-encabezado-acento, var(--demo-linea)) 45%, transparent);
+	color: var(--ch-color-encabezado-texto, var(--demo-blanco));
+	font-family: var(--ch-fuente-familia-titulo, inherit);
+	font-size: 1.375rem;
+	font-weight: 800;
+}
+
+@media (min-width: 782px) {
+	.demo-paso:not(:last-child)::after {
+		content: "";
+		position: absolute;
+		top: 1.625rem;
+		left: 5rem;
+		right: -0.5rem;
+		border-top: 2px dashed color-mix(in srgb, var(--ch-color-encabezado-fondo, var(--demo-tinta)) 25%, transparent);
+	}
+}
+
+.demo-paso h3 {
+	margin: 0;
+	color: var(--demo-tinta);
+	font-size: 1.25rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.demo-paso p {
+	margin-block-start: 0.5rem;
+	color: var(--demo-texto);
+	font-size: 1rem;
+	line-height: 1.6;
+}
+
+/* ---------------------------------------------------------------- Preguntas frecuentes */
+
+.wp-block-columns.demo-preguntas {
+	gap: clamp(2rem, 6vw, 5rem);
+}
+
+@media (min-width: 782px) {
+	.wp-block-columns.demo-preguntas > .wp-block-column:first-child {
+		flex: 0.8 1 0;
+	}
+
+	.wp-block-columns.demo-preguntas > .wp-block-column:last-child {
+		flex: 1.2 1 0;
+	}
+}
+
+.demo-seccion .demo-pregunta {
+	margin-block-start: 0;
+	padding-block: 1.25rem;
+	border-bottom: 1px solid var(--demo-linea);
+}
+
+.demo-pregunta:first-child {
+	border-top: 1px solid var(--demo-linea);
+}
+
+.demo-pregunta summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	color: var(--demo-tinta);
+	font-size: 1.0625rem;
+	font-weight: 700;
+	line-height: 1.4;
+	list-style: none;
+	cursor: pointer;
+}
+
+.demo-pregunta summary::-webkit-details-marker {
+	display: none;
+}
+
+.demo-pregunta summary::after {
+	content: "+";
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 50%;
+	background: var(--ch-color-superficie-sutil, var(--demo-fondo));
+	color: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1;
+	transition: transform 0.2s;
+}
+
+.demo-pregunta[open] summary::after {
+	transform: rotate(45deg);
+}
+
+.demo-pregunta p {
+	margin-block-start: 0.75rem;
+	max-width: 40rem;
+	color: var(--demo-texto);
+	font-size: 1rem;
+	line-height: 1.6;
+}
+
+/* ---------------------------------------------------------------- Franja de cierre */
+
+.demo-cierre {
+	overflow: clip;
+	isolation: isolate;
+	background: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	color: var(--ch-color-encabezado-texto, var(--demo-blanco));
+	text-align: center;
+}
+
+.demo-cierre::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	top: -14rem;
+	left: 50%;
+	width: 44rem;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, color-mix(in srgb, var(--ch-color-encabezado-acento, var(--demo-blanco)) 22%, transparent), transparent);
+	transform: translateX(-50%);
+}
+
+.demo-seccion.demo-cierre .demo-seccion__titulo,
+.demo-seccion.demo-cierre .demo-seccion__bajada {
+	color: inherit;
+}
+
+.demo-seccion.demo-cierre .demo-seccion__bajada {
+	opacity: 0.85;
+}
+
+.demo-seccion.demo-cierre .wp-block-button .wp-block-button__link {
+	background: var(--ch-color-encabezado-acento, var(--demo-blanco));
+	color: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+}
+
+.demo-seccion.demo-cierre .wp-block-button .wp-block-button__link:hover {
+	background: var(--demo-blanco);
+}
+
+/* ---------------------------------------------------------------- Página «Dos marcas» */
+
+.demo-comparar {
+	background: var(--demo-blanco);
+}
+
+.wp-block-columns.demo-comparar__columnas {
+	gap: 1.5rem;
+}
+
+.demo-seccion .demo-comparar__marca {
+	padding: 1.25rem;
+	border-radius: var(--demo-radio-grande);
+	background: var(--ch-color-superficie-sutil, var(--demo-fondo));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-color-encabezado-fondo, var(--demo-tinta)) 14%, transparent);
+}
+
+.demo-seccion .demo-etiqueta-marca {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin: 0 0 1.25rem;
+	padding-inline: 0.25rem;
+	color: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	font-family: var(--ch-fuente-familia-titulo, inherit);
+	font-size: 1.375rem;
+	font-weight: var(--ch-fuente-peso-titulo, 700);
+}
+
+.demo-etiqueta-marca code {
+	padding: 0.25rem 0.625rem;
+	border-radius: 0.5rem;
+	background: var(--demo-blanco);
+	color: var(--demo-texto);
+	font-size: 0.8125rem;
+	font-weight: 500;
+}
+
+.demo-seccion .demo-enlace-marca {
+	position: relative;
+	padding: 1.75rem 4.5rem 1.75rem 1.75rem;
+	border-radius: var(--demo-radio-grande);
+	background: var(--ch-color-encabezado-fondo, var(--demo-tinta));
+	color: var(--ch-color-encabezado-texto, var(--demo-blanco));
+	transition: transform 0.2s;
+}
+
+.demo-enlace-marca:hover {
+	transform: translateY(-3px);
+}
+
+.demo-enlace-marca::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: 1.75rem;
+	width: 1.75rem;
+	height: 1.75rem;
+	background: var(--ch-color-encabezado-acento, var(--demo-blanco));
+	mask: var(--demo-icono-flecha) center / contain no-repeat;
+	transform: translateY(-50%);
+}
+
+.demo-enlace-marca p {
+	margin: 0;
+	opacity: 0.85;
+	font-size: 0.9375rem;
+}
+
+.demo-seccion .demo-enlace-marca h3 {
+	margin: 0.25rem 0 0;
+	color: inherit;
+	font-family: var(--ch-fuente-familia-titulo, inherit);
+	font-size: 1.5rem;
+	font-weight: var(--ch-fuente-peso-titulo, 700);
+}
+
+/* El enlace cubre toda la tarjeta. */
+.demo-enlace-marca h3 a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.demo-enlace-marca h3 a::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+}
+
+.demo-enlace-marca h3 a:focus-visible {
+	outline: none;
+}
+
+.demo-enlace-marca:has(a:focus-visible) {
+	outline: 3px solid var(--ch-color-encabezado-acento, var(--demo-tinta));
+	outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- Pie */
+
+.demo-pie {
+	padding-block: clamp(3rem, 6vw, 4.5rem) 2rem;
+	background: var(--demo-tinta);
+	color: rgb(255 255 255 / 0.72);
+	font-size: 0.9375rem;
+	line-height: 1.6;
+}
+
+.wp-block-columns.demo-pie__columnas {
+	gap: clamp(2rem, 5vw, 4rem);
+}
+
+@media (min-width: 782px) {
+	.wp-block-columns.demo-pie__columnas > .wp-block-column:first-child {
+		flex: 1.6 1 0;
+	}
+}
+
+.demo-pie .demo-logo a {
+	color: var(--demo-blanco);
+}
+
+.demo-pie .demo-logo a::before {
+	background-color: rgb(255 255 255 / 0.12);
+}
+
+.demo-pie .demo-logo span {
+	color: rgb(255 255 255 / 0.7);
+}
+
+.demo-pie .demo-logo a::after {
+	border-color: rgb(255 255 255 / 0.2);
+	background: transparent;
+	color: rgb(255 255 255 / 0.7);
+}
+
+.demo-pie p {
+	max-width: 32rem;
+}
+
+.demo-pie .demo-pie__titulo {
+	margin: 0 0 0.75rem;
+	color: var(--demo-blanco);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.demo-pie .wp-block-page-list {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.demo-pie a {
+	color: var(--demo-blanco);
+	text-decoration-color: rgb(255 255 255 / 0.35);
+	text-underline-offset: 0.2em;
+}
+
+.demo-pie a:hover {
+	text-decoration-color: currentColor;
+}
+
+.demo-pie .demo-pie__legal {
+	max-width: var(--wp--style--global--wide-size, 1200px);
+	margin-block-start: 3rem;
+	padding-block-start: 1.5rem;
+	border-top: 1px solid rgb(255 255 255 / 0.12);
+	color: rgb(255 255 255 / 0.6);
+	font-size: 0.8125rem;
+}
+
+/* ---------------------------------------------------------------- Enlaces a las landings */
+
+.wp-block-columns.demo-landings__columnas {
+	gap: 1.25rem;
+	margin-block-start: 2.5rem;
+}
+
+/* ---------------------------------------------------------------- Pantallas medianas */
+
+/* Entre tableta y escritorio angosto, cuatro columnas no caben: tarjetas y pasos pasan a 2 × 2. */
+@media (min-width: 782px) and (max-width: 1100px) {
+	.wp-block-columns.demo-tarjetas,
+	.wp-block-columns.demo-pasos:has(> :nth-child(4)) {
+		flex-wrap: wrap !important;
+		row-gap: 2rem;
+	}
+
+	.wp-block-columns.demo-tarjetas > .wp-block-column,
+	.wp-block-columns.demo-pasos:has(> :nth-child(4)) > .wp-block-column {
+		flex: 1 1 calc(50% - 1.25rem);
+	}
+
+	.demo-pasos:has(> :nth-child(4)) > .demo-paso::after {
+		display: none;
+	}
+}
+
+.demo-tarjeta h3,
+.demo-paso h3 {
+	hyphens: auto;
+	overflow-wrap: normal;
+}
