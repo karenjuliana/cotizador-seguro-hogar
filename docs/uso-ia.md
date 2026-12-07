@@ -11,6 +11,9 @@ presentación. Cada fase agrega su entrada al terminar.
 | 2026-12-06 | 3 · Servidor propio y Data Extension | Claude Code (modelo Claude Opus 5.5) | Diseñar y escribir el servidor Express (`src/server/`): configuración validada, gestor de token, cliente de la Data Extension con reintentos, idempotencia y cola de pendientes cifrada en SQLite, CORS con lista blanca y logs sin datos personales; 91 pruebas automáticas contra un Marketing Cloud simulado con las mismas reglas del mock; recorrido real contra Mockoon (token vencido, 503, doble clic, Mockoon detenido → cola → entrega automática) y búsqueda de datos personales en los logs y en la base local (cero coincidencias). | Revisar los códigos de respuesta y los tiempos de la cola (de 10 s a 5 min entre rondas), y decidir cuánto tiempo se conservan los datos cifrados cuando se conecte el pago. |
 | 2026-12-06 | 4 · Conexión con la API de pago | Claude Code (modelo Claude Opus 5.5) y Google Chrome sin ventana manejado por la IA | Diseñar y escribir el cliente de la pasarela (enlace de pago con reintento único y la misma `reference`, verificación del enlace antes de redirigir), la actualización de `EstadoPago` en la Data Extension, el reintento de solo el pago (`POST /api/cotizaciones/:id/pago`) y su paso por la cola; 60 pruebas automáticas nuevas (378 en total) contra una pasarela simulada con las reglas del mock; recorrido real contra Mockoon (15 llamadas a la pasarela: demoras de 8 s, rechazos en las llamadas 4, 8 y 14, reintento) y en Chrome hasta el checkout simulado; búsqueda de datos personales, tokens y enlaces de pago en los logs y en la base local (cero coincidencias). | Revisar cuánto tiempo se conservan los datos cifrados para reintentar un pago rechazado (24 h) y confirmar con la empresa si la pasarela real usa el mismo token y si sus enlaces pueden venir de otro dominio. |
 | 2026-12-06 | 5 · Fallos, seguridad y pruebas | Claude Code (modelo Claude Opus 5.5) y Google Chrome sin ventana manejado por la IA | Endurecer el servidor (helmet con CSP estricta, límite de peticiones por IP, `Content-Type` JSON obligatorio, campo trampa contra bots, API sin caché); agregar al formulario el aviso «Esta cotización ya venció» (`410`) con «Volver a cotizar»; 36 pruebas automáticas nuevas (414 en total); escribir `docs/fallos-y-seguridad.md` (tabla de fallos con su prueba, cómo provocar cada fallo con el mock, medidas de seguridad); buscar los valores reales del `.env` en los archivos versionables y en todo el historial de git (cero coincidencias); `npm audit`; recorrido real contra Mockoon (token vencido, pasarela lenta, 422 y reintento, doble clic, cola con Mockoon detenido, campo trampa, 415, inyección, límite por IP) y en Chrome con la CSP activa (sin bloqueos en la consola, envío real hasta el checkout). | Revisar los textos nuevos que ve la persona y el límite de 30 peticiones cada 10 minutos por IP, y decidir si el campo trampa responde con un error visible (elegido: ningún lead se pierde en silencio) o con un éxito falso. |
+| 2026-12-06 | 6 · Bloque de WordPress | Claude Code (modelo Claude Opus 5.5), WordPress Playground CLI y Google Chrome sin ventana manejado por la IA | Diseñar y escribir el plugin `wordpress/cotizador-hogar/` (bloque dinámico con `block.json`, `render.php` con atributos escapados, editor en JavaScript plano con vista previa real del formulario y selector de marca), el build `npm run build:wp` (sigue los `import` del componente y copia temas y marcas) y el *blueprint* de WordPress Playground con páginas de demostración; revisar la sintaxis PHP con el PHP de Playground (7.4 y 8.3, sin instalar PHP); 12 pruebas automáticas nuevas (426 en total); recorrido real en WordPress 7.1 con el servidor propio y Mockoon (envío desde cada marca hasta el checkout, también con pasarela lenta y con pago rechazado + reintento), `render.php` con valores hostiles, búsqueda de datos personales en el log (cero coincidencias) y capturas del editor y de la página publicada. | Revisar que el bloque se entienda en el editor y decidir si el `endpoint` de cada bloque puede apuntar a cualquier servidor (elegido: solo al mismo servidor configurado para el sitio). |
+| 2026-12-06 | 7 · Documentación y diagramas | Claude Code (modelo Claude Opus 5.5) y Google Chrome sin ventana manejado por la IA | Reescribir el `README.md` para quien evalúa (qué resuelve, cómo correrlo paso a paso, cómo provocar cada fallo, API del servidor, supuestos y hallazgos, matriz requisito → evidencia); dibujar en Mermaid el diagrama de arquitectura y dos diagramas de secuencia del flujo con sus fallos, revisando el orden real de los pasos en el código del servidor; exportarlos a PNG para la presentación (`docs/diagramas/`); comprobar cada afirmación del README contra el código y los logs reales de las fases anteriores; probar los `curl` del README contra un servidor aislado; revisar los 93 enlaces y anclas de la documentación con un verificador (cero rotos) y buscar los secretos del `.env` en los archivos cambiados (cero coincidencias). | Revisar que el README se entienda sin conocer el proyecto y que los supuestos y preguntas a la empresa sean los que quiere sustentar. |
+| 2026-12-06 | Ajuste · Número de documento del pasaporte | Claude Code (modelo Claude Opus 5.5) y Google Chrome sin ventana manejado por la IA | Implementar la decisión de la persona: el pasaporte acepta 6 a 12 letras o números y la cédula y la cédula de extranjería, solo dígitos. Regla compartida en `src/shared/validation.js` (el número se valida con el tipo de documento como contexto, en el formulario y en el servidor); filtro en el formulario que solo deja escribir lo que admite el tipo, con teclado, mayúsculas y ayuda según el tipo; 34 pruebas automáticas nuevas (460 en total), entre ellas inyección con pasaporte y la fila de la Data Extension (`PAAB123456`); recorrido en Chrome del campo (teclear, pegar, cambiar de tipo con letras escritas, envío con pasaporte); actualización de la documentación. | **Decidió** que el pasaporte acepte letras porque así son los pasaportes reales, y que se presente como un problema identificado en el paquete y como una decisión de diseño. |
 
 ## Hallazgos de la Fase 0 que la IA ayudó a detectar
 
@@ -109,3 +112,57 @@ presentación. Cada fase agrega su entrada al terminar.
   real cayera en él, sabría que su cotización no quedó registrada. Así ningún lead se pierde en silencio.
 - **El límite por IP no se puede saltar cambiando la cabecera `X-Forwarded-For`**, porque el servidor no está detrás
   de un proxy. La IP tampoco se escribe en el log: también es un dato personal.
+
+## Hallazgos de la Fase 6 que la IA ayudó a detectar
+
+- **WordPress no puede cargar los archivos del componente desde el servidor Node:** la cabecera
+  `Cross-Origin-Resource-Policy: same-origin` (de la Fase 5) lo impide. Por eso el plugin lleva su propia copia,
+  idéntica byte a byte, y queda completo para instalarlo en cualquier WordPress.
+- **El atributo `endpoint` era una puerta para desviar datos:** cualquiera con permiso de editar páginas (no solo
+  el administrador) podría apuntar el formulario a su propio servidor y recibir los datos de los clientes. Ahora
+  solo se acepta una ruta del mismo servidor configurado para el sitio, y la comprobación se hace en PHP (el
+  editor solo avisa), porque el código del bloque también se puede editar a mano.
+- **La vista previa del editor vive dentro de un iframe:** un elemento personalizado solo existe en la ventana que
+  lo define, así que el editor carga el componente dentro de ese iframe. Además, el elemento se crea con el DOM y
+  no con React: React 19 intentaría asignar `marca` como propiedad, y en el componente esa propiedad es de solo
+  lectura (el editor fallaría).
+- **El build sigue los `import` en lugar de copiar carpetas enteras:** así no viaja código del servidor
+  (`data-extension.js`) y, si un archivo importado no existe, el error aparece en el build y no en la página publicada.
+- **Fijar versiones y puerto:** con «latest», cada persona podría recibir otro WordPress; y si el puerto 9400
+  estuviera ocupado, Playground elegiría otro en silencio y el servidor rechazaría los envíos (CORS). Se fijaron
+  WordPress 7.1, PHP 8.3, Playground CLI 3.1.67 y el puerto 9400.
+- **El PHP se revisó sin instalar PHP:** Playground trae PHP compilado a WebAssembly, con el que se revisó la
+  sintaxis en PHP 7.4 (el mínimo del plugin) y 8.3.
+
+## Hallazgos de la Fase 7 que la IA ayudó a detectar
+
+- **Un `;` rompe un diagrama de secuencia de Mermaid:** separa instrucciones, así que el mensaje «Recibimos tus
+  datos; el registro está demorado» habría dejado el diagrama sin dibujar en GitHub. Se detectó al exportar las
+  imágenes y se reescribió el texto.
+- **Documentar sin mover los contadores del mock:** Mockoon y el servidor estaban corriendo; enviar cotizaciones
+  para probar el README habría corrido la secuencia de fallos que se usa en el video. Los ejemplos con `curl` se
+  probaron contra un servidor aislado (base en memoria y Marketing Cloud simulado con las mismas reglas del mock).
+- **No prometer más de lo que prueban las pruebas:** las del componente revisan estilos sin valores fijos,
+  contraste WCAG AA y que cada respuesta del servidor lleve a su estado, pero no la accesibilidad del DOM (que se
+  revisó a mano en Chrome). El README lo dice así.
+- **Afirmaciones comprobadas contra la evidencia:** los nombres de los eventos del log que el README cita en cada
+  fallo (`token.invalidado` → `token.renovado`, `pago.rechazado`, `lead.en_cola` → `cola.entregado`…) se
+  confirmaron en el código y en los registros reales de las fases anteriores; y que `npm test` no necesita Mockoon
+  ni `.env`, revisando que las pruebas levantan su propio simulador en un puerto libre.
+- **Texto desactualizado en la demo:** el panel decía «Sin el servidor propio (fases siguientes)…» cuando el
+  servidor ya existía; habría salido así en las capturas y en el video.
+
+## Hallazgos del ajuste del pasaporte que la IA ayudó a detectar
+
+- **El número depende del tipo:** hasta ahora cada campo se validaba solo. La regla del número de documento ahora
+  recibe el tipo como contexto; si el tipo falta o no es válido, se aplica la regla más estricta (solo dígitos),
+  para que nadie cuele letras en una cédula enviando un tipo vacío.
+- **Mayúsculas antes de guardar:** sin ellas, `ab123456` y `AB123456` serían dos llaves primarias distintas y la
+  misma persona quedaría duplicada en la Data Extension.
+- **Revisar antes de pasar a mayúsculas:** en JavaScript, `'ß'.toUpperCase()` es `'SS'`. Si se convirtiera primero,
+  una letra de otro alfabeto se volvería letras válidas; por eso el patrón se revisa sobre el texto original.
+- **No borrar datos al cambiar de tipo:** si alguien escribe un pasaporte con letras y luego elige cédula, quitar
+  las letras en silencio podría dejar un número válido pero equivocado. Se deja el texto y se marca el error.
+- **El servidor en marcha no toma el cambio solo:** carga las reglas al arrancar, así que hay que reiniciarlo
+  (`npm start`) para que acepte pasaportes con letras. Las copias del plugin de WordPress se regeneran con
+  `npm run build:wp`.

@@ -159,6 +159,21 @@ describe('POST /api/cotizaciones (servidor propio)', () => {
       assert.equal(keys.NumeroDocumento, '1010101010');
     });
 
+    it('pasaporte con letras: el servidor lo acepta y lo guarda en mayúsculas; con cédula, las letras se rechazan', async () => {
+      const pasaporte = await enviar({ ...FORMULARIO, tipoDocumento: 'PA', numeroDocumento: 'ab123456' });
+      assert.equal(pasaporte.http, 201);
+      const [{ keys, values }] = filasDe(pasaporte.json.idCotizacion);
+      assert.deepEqual(keys, { TipoDocumento: 'PA', NumeroDocumento: 'AB123456', Marca: 'jelpit' });
+      assert.equal(values.SubscriberKey, 'PAAB123456');
+
+      const filasAntes = mc.estado.filas.length;
+      const cedula = await enviar({ ...FORMULARIO, tipoDocumento: 'CC', numeroDocumento: 'AB123456' });
+      assert.equal(cedula.http, 400);
+      assert.equal(cedula.json.codigo, 'ERROR_VALIDACION');
+      assert.deepEqual(Object.keys(cedula.json.errores), ['numeroDocumento']);
+      assert.equal(mc.estado.filas.length, filasAntes, 'un dato inválido no llega a Marketing Cloud');
+    });
+
     it('token vencido (401) en medio del envío: se renueva y el usuario ni lo nota', async () => {
       const vence = llamadasDE() + 1; // la próxima llamada a la DE responde «Token expired»
       mc.estado.rowset = (n) => (n === vence ? { estado: 401, cuerpo: { message: 'Token expired' } } : { estado: 200 });

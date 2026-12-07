@@ -19,8 +19,8 @@
  * Funciona igual en una página HTML, WordPress, React o Astro: solo es un elemento del navegador.
  */
 import { ESTILOS } from './estilos.js';
-import { plantilla, contenidoResultado, icono, RESULTADOS } from './plantilla.js';
-import { formatearCampoPesos } from './formato.js';
+import { plantilla, contenidoResultado, icono, AYUDAS_DOCUMENTO, RESULTADOS } from './plantilla.js';
+import { filtrarCampoDocumento, formatearCampoPesos } from './formato.js';
 import {
   CAMPO_TRAMPA,
   ESTADOS,
@@ -36,6 +36,7 @@ import {
   TIPOS_DOCUMENTO,
   VALOR_INMUEBLE_MAX,
   VALOR_INMUEBLE_MIN,
+  documentoAdmiteLetras,
   validarCampo,
   validarCotizacion,
 } from '../shared/validation.js';
@@ -224,6 +225,8 @@ export class CotizadorHogar extends HTMLElement {
     const campo = objetivo?.name;
     if (!CAMPOS_VISIBLES.includes(campo)) return;
     if (campo === 'valorInmueble') formatearCampoPesos(objetivo);
+    // Solo deja escribir lo que admite el tipo: dígitos, o letras y números si es pasaporte.
+    if (campo === 'numeroDocumento') filtrarCampoDocumento(objetivo, this.#documentoAdmiteLetras());
     this.#tocados.add(campo);
     // Si el campo ya mostraba un error, se vuelve a revisar mientras se corrige.
     if (objetivo.getAttribute('aria-invalid') === 'true') this.#validarUno(campo);
@@ -234,6 +237,29 @@ export class CotizadorHogar extends HTMLElement {
     if (!CAMPOS_VISIBLES.includes(campo) || objetivo.type === 'text' || objetivo.type === 'email') return;
     this.#tocados.add(campo);
     this.#validarUno(campo);
+    if (campo === 'tipoDocumento') this.#ajustarNumeroDocumento();
+  }
+
+  /** ¿El tipo de documento elegido admite letras en el número? Solo el pasaporte. */
+  #documentoAdmiteLetras() {
+    return documentoAdmiteLetras(this.#nodo('formulario').elements.tipoDocumento.value);
+  }
+
+  /**
+   * Al cambiar el tipo de documento: teclado, mayúsculas y ayuda del número según el tipo. Si ya había un número
+   * escrito, se vuelve a revisar con la regla nueva; no se borra ni se cambia solo (p. ej., letras de un
+   * pasaporte al pasar a cédula): se muestra el error para que la persona lo corrija.
+   */
+  #ajustarNumeroDocumento() {
+    const conLetras = this.#documentoAdmiteLetras();
+    const control = this.#control('numeroDocumento');
+    control.setAttribute('inputmode', conLetras ? 'text' : 'numeric');
+    control.setAttribute('autocapitalize', conLetras ? 'characters' : 'off');
+    this.#nodo('ayuda-numeroDocumento').textContent = conLetras ? AYUDAS_DOCUMENTO.conLetras : AYUDAS_DOCUMENTO.numerico;
+    if (control.value.trim() !== '') {
+      this.#tocados.add('numeroDocumento');
+      this.#validarUno('numeroDocumento');
+    }
   }
 
   #alSalir(objetivo) {
@@ -262,7 +288,9 @@ export class CotizadorHogar extends HTMLElement {
   }
 
   #validarUno(campo) {
-    const resultado = validarCampo(campo, this.#leerDatos()[campo]);
+    // Los demás datos van como contexto: la regla del número de documento depende del tipo.
+    const datos = this.#leerDatos();
+    const resultado = validarCampo(campo, datos[campo], datos);
     if (resultado.valido) this.#limpiarError(campo);
     else this.#mostrarError(campo, resultado.error.mensaje);
     return resultado.valido;

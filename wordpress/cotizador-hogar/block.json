@@ -1,0 +1,34 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "cotizador-hogar/cotizador",
+	"version": "0.1.0",
+	"title": "Cotizador Seguro de Hogar",
+	"category": "widgets",
+	"icon": "admin-home",
+	"description": "Formulario de cotización «Seguro de hogar» con la marca que elijas. Los datos van solo al servidor propio, que guarda el lead en Marketing Cloud y genera el enlace de pago.",
+	"keywords": [ "seguro", "hogar", "cotizador", "cotización", "formulario" ],
+	"textdomain": "cotizador-hogar",
+	"attributes": {
+		"marca": {
+			"type": "string",
+			"default": "seguros-bolivar"
+		},
+		"endpoint": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide" ]
+	},
+	"example": {
+		"attributes": {
+			"marca": "seguros-bolivar"
+		}
+	},
+	"editorScript": "cotizador-hogar-editor",
+	"editorStyle": "file:./editor.css",
+	"render": "file:./render.php"
+}

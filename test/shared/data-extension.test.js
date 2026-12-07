@@ -196,6 +196,14 @@ describe('conEstadoPago', () => {
 
 describe('utilidades', () => {
   it('construirSubscriberKey = tipo + número', () => assert.equal(construirSubscriberKey('PA', '123456'), 'PA123456'));
+  it('pasaporte con letras: la fila lleva el número en mayúsculas en la llave y en el SubscriberKey', () => {
+    const datosPasaporte = validarCotizacion({ ...DATOS, tipoDocumento: 'PA', numeroDocumento: 'ab123456' }).datos;
+    const f = construirFila({ datos: datosPasaporte, idCotizacion: ID, fechaAutorizacion: FECHA });
+    assert.deepEqual(f.keys, { TipoDocumento: 'PA', NumeroDocumento: 'AB123456', Marca: 'seguros-bolivar' });
+    assert.equal(f.values.SubscriberKey, 'PAAB123456');
+  });
+  it('construirFila rechaza letras en una cédula aunque lleguen por fuera del formulario', () =>
+    assert.throws(() => fila({ datos: { ...DATOS, numeroDocumento: 'AB123456' } }), TypeError));
   it('formatearFecha usa la hora de SFMC (UTC−6, sin zona): 15:00 UTC → 09:00', () =>
     assert.equal(formatearFecha(FECHA), '2026-12-06T09:00:00'));
   it('formatearFecha cambia de día cuando corresponde (03:00 UTC → 21:00 del día anterior)', () =>

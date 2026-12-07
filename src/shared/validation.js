@@ -17,6 +17,12 @@ import { IDS_MARCA } from './marcas.js';
 import { buscarCiudad } from './ciudades.js';
 
 export const TIPOS_DOCUMENTO = Object.freeze(['CC', 'CE', 'PA']);
+/**
+ * Tipos cuyo número admite letras. El paquete pide «6 a 12 dígitos» para todos, pero los pasaportes reales
+ * combinan letras y números (el estándar de la OACI para pasaportes de lectura mecánica, Doc 9303, usa A–Z y
+ * 0–9). Decisión: el pasaporte acepta letras y números; la cédula y la cédula de extranjería, solo dígitos.
+ */
+export const TIPOS_DOCUMENTO_CON_LETRAS = Object.freeze(['PA']);
 export const VALOR_INMUEBLE_MIN = 50_000_000;
 export const VALOR_INMUEBLE_MAX = 3_000_000_000;
 
@@ -76,6 +82,11 @@ export const CAMPOS_UTM = Object.freeze(['utmSource', 'utmMedium', 'utmCampaign'
 /** Solo letras (cualquier alfabeto, con tildes y ñ) separadas por un espacio. */
 const PATRON_NOMBRE = /^\p{L}+(?: \p{L}+)*$/u;
 const PATRON_DOCUMENTO = /^\d{6,12}$/;
+/**
+ * Pasaporte: 6 a 12 letras (A–Z, sin tildes ni ñ) o números. Se revisa ANTES de pasar a mayúsculas, para que
+ * una letra de otro alfabeto no se convierta en letras válidas («ß».toUpperCase() es «SS»).
+ */
+const PATRON_PASAPORTE = /^[A-Za-z0-9]{6,12}$/;
 const PATRON_CELULAR = /^3\d{9}$/;
 /**
  * Correo práctico: parte local con letras, números y `. _ + -` (sin puntos al inicio, al final ni
@@ -111,6 +122,7 @@ const MENSAJES = Object.freeze({
   numeroDocumento: {
     REQUERIDO: 'Escribe tu número de documento.',
     FORMATO: 'Escribe entre 6 y 12 dígitos, sin letras.',
+    FORMATO_PASAPORTE: 'Escribe entre 6 y 12 letras o números, sin espacios ni símbolos.',
   },
   correo: {
     REQUERIDO: 'Escribe tu correo electrónico.',
@@ -149,9 +161,14 @@ const MENSAJE_TIPO = 'El dato no tiene un formato válido.';
  * @typedef {{ valido: true, valor: unknown, descartado?: boolean } | { valido: false, error: ErrorCampo }} ResultadoCampo
  */
 
-/** @returns {ResultadoCampo} */
-function error(campo, codigo) {
-  const mensaje = MENSAJES[campo]?.[codigo] ?? (codigo === 'TIPO' ? MENSAJE_TIPO : 'Revisa este dato.');
+/**
+ * @param {string} campo
+ * @param {string} codigo código estable de `CODIGOS_ERROR`
+ * @param {string} [claveMensaje] variante del mensaje para el mismo código (p. ej. `FORMATO_PASAPORTE`)
+ * @returns {ResultadoCampo}
+ */
+function error(campo, codigo, claveMensaje = codigo) {
+  const mensaje = MENSAJES[campo]?.[claveMensaje] ?? (codigo === 'TIPO' ? MENSAJE_TIPO : 'Revisa este dato.');
   return { valido: false, error: { codigo, mensaje } };
 }
 
@@ -181,7 +198,11 @@ function textoObligatorio(campo, valor) {
 
 // --- Reglas por campo -------------------------------------------------------------------------------
 
-/** @type {Record<string, (valor: unknown) => ResultadoCampo>} */
+/**
+ * Cada regla recibe el valor y, como contexto, los demás datos del formulario (solo `numeroDocumento` lo usa:
+ * su regla depende del tipo de documento).
+ * @type {Record<string, (valor: unknown, contexto?: Record<string, unknown>) => ResultadoCampo>}
+ */
 const REGLAS = {
   nombres: (valor) => nombreOApellido('nombres', valor),
   apellidos: (valor) => nombreOApellido('apellidos', valor),
@@ -193,11 +214,20 @@ const REGLAS = {
     return TIPOS_DOCUMENTO.includes(tipo) ? ok(tipo) : error('tipoDocumento', 'NO_PERMITIDO');
   },
 
-  numeroDocumento(valor) {
+  /**
+   * La regla depende del tipo de documento (`contexto.tipoDocumento`): con pasaporte, letras y números
+   * (se guardan en mayúsculas); con cualquier otro tipo, o si el tipo falta o no es válido, solo dígitos.
+   */
+  numeroDocumento(valor, contexto) {
     const r = textoObligatorio('numeroDocumento', valor);
     if (!r.valido) return r;
-    // Se aceptan puntos y espacios como separadores (1.010.101.010) y se guardan solo los dígitos.
+    // Se aceptan puntos y espacios como separadores (1.010.101.010) y se guardan sin ellos.
     const numero = r.valor.replace(/[\s.]/gu, '');
+    if (documentoAdmiteLetras(contexto?.tipoDocumento)) {
+      return PATRON_PASAPORTE.test(numero)
+        ? ok(numero.toUpperCase())
+        : error('numeroDocumento', 'FORMATO', 'FORMATO_PASAPORTE');
+    }
     return PATRON_DOCUMENTO.test(numero) ? ok(numero) : error('numeroDocumento', 'FORMATO');
   },
 
@@ -292,17 +322,28 @@ function utm(campo, valor) {
 // --- API pública ------------------------------------------------------------------------------------
 
 /**
+ * ¿El número de este tipo de documento admite letras? Solo el pasaporte. Acepta el valor tal como viene del
+ * formulario («pa», « PA »); con un tipo vacío o desconocido responde `false` (la regla más estricta).
+ * @param {unknown} tipoDocumento
+ */
+export function documentoAdmiteLetras(tipoDocumento) {
+  return typeof tipoDocumento === 'string' && TIPOS_DOCUMENTO_CON_LETRAS.includes(tipoDocumento.trim().toUpperCase());
+}
+
+/**
  * Valida y normaliza un solo campo (útil en el formulario, por ejemplo al salir de un campo).
  * @param {string} campo nombre del campo del contrato (ver `CAMPOS`)
  * @param {unknown} valor
+ * @param {Record<string, unknown>} [contexto] los demás datos del formulario; `numeroDocumento` necesita
+ *   `contexto.tipoDocumento` (sin él se valida como documento numérico)
  * @returns {{ valido: true, valor: unknown, descartado?: boolean } | { valido: false, error: ErrorCampo }}
  * @throws {RangeError} si el campo no existe en el contrato (error de programación)
  */
-export function validarCampo(campo, valor) {
+export function validarCampo(campo, valor, contexto = {}) {
   if (typeof campo !== 'string' || !Object.hasOwn(REGLAS, campo)) {
     throw new RangeError('validarCampo: campo desconocido');
   }
-  return REGLAS[campo](valor);
+  return REGLAS[campo](valor, contexto);
 }
 
 /**
@@ -310,7 +351,8 @@ export function validarCampo(campo, valor) {
  * @property {string} nombres
  * @property {string} apellidos
  * @property {'CC'|'CE'|'PA'} tipoDocumento
- * @property {string} numeroDocumento solo dígitos, como texto (conserva ceros a la izquierda)
+ * @property {string} numeroDocumento texto: solo dígitos (conserva ceros a la izquierda); con pasaporte,
+ *   letras y números en mayúsculas
  * @property {string} correo en minúsculas
  * @property {string} celular 10 dígitos que empiezan por 3
  * @property {string} ciudad nombre oficial de la lista
@@ -359,7 +401,9 @@ export function validarCotizacion(entrada) {
   const datos = {};
   for (const campo of NOMBRES_CAMPOS) {
     const valor = Object.hasOwn(entrada, campo) ? entrada[campo] : undefined;
-    const resultado = REGLAS[campo](valor);
+    // `datos` lleva los campos ya validados: `tipoDocumento` va antes que `numeroDocumento` en `CAMPOS`, así
+    // que el número se valida con el tipo ya normalizado (si el tipo no es válido, como documento numérico).
+    const resultado = REGLAS[campo](valor, datos);
     if (resultado.valido) {
       datos[campo] = resultado.valor;
       if (resultado.descartado) descartados.push(campo);

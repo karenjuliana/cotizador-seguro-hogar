@@ -5,8 +5,10 @@ import {
   CAMPOS,
   ERROR_SOLICITUD,
   NOMBRES_CAMPOS,
+  TIPOS_DOCUMENTO_CON_LETRAS,
   VALOR_INMUEBLE_MAX,
   VALOR_INMUEBLE_MIN,
+  documentoAdmiteLetras,
   validarCampo,
   validarCotizacion,
 } from '../../src/shared/validation.js';
@@ -170,15 +172,69 @@ describe('validarCotizacion · reglas de cada campo', () => {
     }
   });
 
-  describe('numeroDocumento: entre 6 y 12 dígitos', () => {
+  describe('numeroDocumento (CC y CE): entre 6 y 12 dígitos, sin letras', () => {
     it('6 dígitos → válido', () => assert.equal(validarCon({ numeroDocumento: '123456' }).valido, true));
     it('12 dígitos → válido', () => assert.equal(validarCon({ numeroDocumento: '123456789012' }).valido, true));
-    for (const valor of ['12345', '1234567890123', '12a456', 'AB123456', '-123456', '123456,7', '１２３４５６']) {
-      it(`${JSON.stringify(valor)} → FORMATO`, () =>
-        assertErrorEn(validarCon({ numeroDocumento: valor }), 'numeroDocumento', 'FORMATO'));
+    for (const tipoDocumento of ['CC', 'CE']) {
+      for (const valor of ['12345', '1234567890123', '12a456', 'AB123456', '-123456', '123456,7', '１２３４５６']) {
+        it(`${tipoDocumento} ${JSON.stringify(valor)} → FORMATO`, () =>
+          assertErrorEn(validarCon({ tipoDocumento, numeroDocumento: valor }), 'numeroDocumento', 'FORMATO'));
+      }
     }
+    it('el mensaje dice que no lleva letras', () =>
+      assert.match(validarCon({ numeroDocumento: 'AB123456' }).errores.numeroDocumento.mensaje, /sin letras/));
     it('número JSON en vez de texto → TIPO', () =>
       assertErrorEn(validarCon({ numeroDocumento: 1010101010 }), 'numeroDocumento', 'TIPO'));
+    it('si el tipo de documento falta o no es válido, el número se valida como numérico (la regla más estricta)', () => {
+      const sinTipo = validarCon({ tipoDocumento: undefined, numeroDocumento: 'AB123456' });
+      assert.equal(sinTipo.errores.numeroDocumento.codigo, 'FORMATO');
+      const tipoFalso = validarCon({ tipoDocumento: 'XX', numeroDocumento: 'AB123456' });
+      assert.equal(tipoFalso.errores.numeroDocumento.codigo, 'FORMATO');
+    });
+  });
+
+  describe('numeroDocumento (PA, pasaporte): entre 6 y 12 letras o números', () => {
+    const conPasaporte = (numeroDocumento) => validarCon({ tipoDocumento: 'PA', numeroDocumento });
+
+    for (const [valor, normalizado] of [
+      ['AB123456', 'AB123456'],
+      ['ab123456', 'AB123456'],
+      ['AB 123 456', 'AB123456'],
+      ['123456', '123456'],
+      ['ABCDEF', 'ABCDEF'],
+      ['X12345678901', 'X12345678901'],
+      ['000123456', '000123456'],
+    ]) {
+      it(`${JSON.stringify(valor)} → válido, se guarda como ${normalizado}`, () => {
+        const r = conPasaporte(valor);
+        assert.equal(r.valido, true);
+        assert.equal(r.datos.numeroDocumento, normalizado);
+      });
+    }
+
+    for (const valor of ['AB123', 'AB12345678901', 'AB-123456', 'AÑ123456', 'ÁB123456', 'ßßß123', 'AB_123456', 'ＡＢ123456']) {
+      it(`${JSON.stringify(valor)} → FORMATO`, () => assertErrorEn(conPasaporte(valor), 'numeroDocumento', 'FORMATO'));
+    }
+
+    it('el mensaje del pasaporte habla de letras o números (no de «sin letras»)', () => {
+      const { mensaje } = conPasaporte('AB-12').errores.numeroDocumento;
+      assert.match(mensaje, /letras o números/);
+      assert.doesNotMatch(mensaje, /sin letras/);
+    });
+
+    it('acepta el tipo como lo envía el formulario («pa»)', () =>
+      assert.equal(validarCon({ tipoDocumento: 'pa', numeroDocumento: 'ab123456' }).datos.numeroDocumento, 'AB123456'));
+  });
+
+  describe('documentoAdmiteLetras', () => {
+    it('solo el pasaporte admite letras', () => {
+      assert.deepEqual(TIPOS_DOCUMENTO_CON_LETRAS, ['PA']);
+      assert.equal(documentoAdmiteLetras('PA'), true);
+      assert.equal(documentoAdmiteLetras(' pa '), true);
+      for (const tipo of ['CC', 'CE', '', 'XX', undefined, null, ['PA'], { PA: 1 }]) {
+        assert.equal(documentoAdmiteLetras(tipo), false, JSON.stringify(tipo));
+      }
+    });
   });
 
   describe('correo: formato válido', () => {
@@ -347,6 +403,14 @@ describe('validarCotizacion · intentos de inyección', () => {
     });
   }
 
+  it('numeroDocumento con pasaporte (admite letras) también rechaza las cargas de inyección', () => {
+    for (const ataque of ATAQUES) {
+      const r = validarCon({ tipoDocumento: 'PA', numeroDocumento: ataque });
+      assert.equal(r.valido, false, `el pasaporte aceptó ${JSON.stringify(ataque)}`);
+      assert.ok(r.errores.numeroDocumento, `sin error para ${JSON.stringify(ataque)}`);
+    }
+  });
+
   it('valorInmueble rechaza cargas de inyección', () => {
     for (const ataque of ATAQUES) assert.equal(validarCon({ valorInmueble: ataque }).valido, false, ataque);
   });
@@ -383,6 +447,13 @@ describe('validarCampo', () => {
     const r = validarCampo('celular', '2001234567');
     assert.equal(r.valido, false);
     assert.equal(r.error.codigo, 'FORMATO');
+  });
+
+  it('numeroDocumento usa el tipo de documento del contexto (como lo hace el formulario)', () => {
+    assert.deepEqual(validarCampo('numeroDocumento', 'ab123456', { tipoDocumento: 'PA' }), { valido: true, valor: 'AB123456' });
+    assert.equal(validarCampo('numeroDocumento', 'AB123456', { tipoDocumento: 'CC' }).valido, false);
+    assert.equal(validarCampo('numeroDocumento', 'AB123456').valido, false, 'sin contexto: regla numérica');
+    assert.deepEqual(validarCampo('numeroDocumento', '1.010.101.010', { tipoDocumento: 'CE' }), { valido: true, valor: '1010101010' });
   });
 
   it('lanza error si el campo no existe en el contrato', () => {

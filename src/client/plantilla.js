@@ -36,6 +36,12 @@ const ETIQUETAS_DOCUMENTO = Object.freeze({
   PA: 'Pasaporte',
 });
 
+/** Ayuda bajo «Número de documento»: cambia con el tipo (el pasaporte admite letras). */
+export const AYUDAS_DOCUMENTO = Object.freeze({
+  numerico: 'Entre 6 y 12 dígitos.',
+  conLetras: 'Entre 6 y 12 letras o números.',
+});
+
 /**
  * Un campo con su etiqueta, ayuda opcional y espacio para el error.
  * `aria-describedby` apunta a la ayuda; el componente le suma el error cuando lo hay.
@@ -97,8 +103,9 @@ export function plantilla({ marca, textoLegal, tiposDocumento, ciudades, valorMi
           ${campo(
             'numeroDocumento',
             'Número de documento',
-            texto('inputmode="numeric" autocomplete="off" maxlength="16"'),
-            'Entre 6 y 12 dígitos.',
+            // Arranca en modo numérico; con pasaporte, el componente cambia inputmode, autocapitalize y la ayuda.
+            texto('inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16"'),
+            AYUDAS_DOCUMENTO.numerico,
           )}
           ${campo(
             'correo',

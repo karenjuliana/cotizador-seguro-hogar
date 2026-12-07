@@ -9,7 +9,9 @@ Este documento explica qué hace el cotizador cuando algo sale mal y cómo prote
    formulario por un fallo que no es suyo.
 3. **Nada sensible sale del servidor**: el navegador no ve llaves ni tokens, y los logs no llevan datos personales.
 
-Cada fila de las tablas indica la prueba automática que la demuestra (`npm test`, carpeta `test/`).
+Cada fila de las tablas indica la prueba automática que la demuestra (`npm test`, carpeta `test/`). El flujo
+completo con sus fallos está dibujado en los diagramas de secuencia del
+[README](../README.md#3-flujo-y-manejo-de-fallos) (imágenes en [`diagramas/`](diagramas/)).
 
 ---
 
@@ -140,8 +142,9 @@ Lo que no es evidente y afecta el diseño:
 ### 4.3 Validación e inyección
 
 - **Las mismas reglas en el navegador y en el servidor** (`src/shared/validation.js`), con **listas blancas**: cada
-  campo acepta solo los caracteres que necesita (nombres: letras y espacios; documento: 6 a 12 dígitos; celular: 10
-  dígitos que empiezan por 3; ciudad y tipo de documento: de una lista). Por eso se rechazan `<script>`,
+  campo acepta solo los caracteres que necesita (nombres: letras y espacios; documento: 6 a 12 dígitos, o 6 a 12
+  letras A–Z y números si es pasaporte; celular: 10 dígitos que empiezan por 3; ciudad y tipo de documento: de una
+  lista). Por eso se rechazan `<script>`,
   `' OR 1=1 --`, AMPscript (`%%=…=%%`), objetos tipo NoSQL (`{"$gt": ""}`), saltos de línea y caracteres de control.
 - **Esquema estricto:** un campo que no está en el contrato (p. ej. `EstadoPago`) invalida la solicitud. El navegador
   no puede fijar `IdCotizacion`, `FechaAutorizacion` ni `EstadoPago`: los pone el servidor.

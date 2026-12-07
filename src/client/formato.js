@@ -1,8 +1,10 @@
 /**
- * Formato de pesos colombianos para el campo «Valor aproximado del inmueble».
+ * Formato de los campos mientras la persona escribe:
  *
- * En pantalla se ve «250.000.000» (el símbolo $ va por fuera del campo); al servidor viaja el entero
- * 250000000: lo normaliza `validarCotizacion` de src/shared/validation.js.
+ * - «Valor aproximado del inmueble»: en pantalla se ve «250.000.000» (el símbolo $ va por fuera del campo); al
+ *   servidor viaja el entero 250000000: lo normaliza `validarCotizacion` de src/shared/validation.js.
+ * - «Número de documento»: solo deja escribir lo que admite el tipo de documento (dígitos o, con pasaporte,
+ *   letras y números en mayúsculas). Es una ayuda: la regla que decide es la de validation.js.
  */
 
 const PESOS = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
@@ -33,6 +35,40 @@ export function formatearCampoPesos(campo) {
   for (let vistos = 0; posicion < nuevo.length && vistos < digitosAntesDelCursor; posicion += 1) {
     if (/\d/.test(nuevo[posicion])) vistos += 1;
   }
+  if (campo.ownerDocument?.activeElement === campo || campo.getRootNode().activeElement === campo) {
+    campo.setSelectionRange(posicion, posicion);
+  }
+}
+
+/** Máximo de caracteres del número de documento (la longitud de `NumeroDocumento` en la Data Extension). */
+const MAX_DOCUMENTO = 12;
+
+/**
+ * Deja en el texto solo los caracteres que admite el tipo de documento y lo corta en 12:
+ * - sin letras (cédula, cédula de extranjería): «1.010.101.010» → «1010101010»;
+ * - con letras (pasaporte): «ab-123 456» → «AB123456» (A–Z sin tildes ni ñ, y dígitos).
+ * @param {string} texto
+ * @param {boolean} admiteLetras resultado de `documentoAdmiteLetras(tipoDocumento)`
+ * @returns {string}
+ */
+export function filtrarDocumento(texto, admiteLetras) {
+  const permitido = admiteLetras ? /[A-Za-z0-9]/ : /[0-9]/;
+  const limpio = [...String(texto)].filter((c) => permitido.test(c)).join('');
+  return (admiteLetras ? limpio.toUpperCase() : limpio).slice(0, MAX_DOCUMENTO);
+}
+
+/**
+ * Aplica `filtrarDocumento` al campo mientras la persona escribe o pega, sin mover el cursor de lugar.
+ * @param {HTMLInputElement} campo
+ * @param {boolean} admiteLetras
+ */
+export function filtrarCampoDocumento(campo, admiteLetras) {
+  const antes = campo.value;
+  const nuevo = filtrarDocumento(antes, admiteLetras);
+  if (nuevo === antes) return;
+  const cursor = campo.selectionStart ?? antes.length;
+  const posicion = Math.min(filtrarDocumento(antes.slice(0, cursor), admiteLetras).length, nuevo.length);
+  campo.value = nuevo;
   if (campo.ownerDocument?.activeElement === campo || campo.getRootNode().activeElement === campo) {
     campo.setSelectionRange(posicion, posicion);
   }

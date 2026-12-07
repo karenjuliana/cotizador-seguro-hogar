@@ -65,7 +65,7 @@ que cortar o rechazar.
 | # | Campo | Tipo SFMC | Longitud | Obligatorio | Por defecto | De dónde sale | Validación / nota |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `TipoDocumento` | Text | 2 | Sí · **PK** | — | Formulario | `CC`, `CE` o `PA` |
-| 2 | `NumeroDocumento` | Text | 12 | Sí · **PK** | — | Formulario | 6 a 12 dígitos. **Text**, no número: conserva ceros a la izquierda y admite pasaportes con letras si la regla cambia |
+| 2 | `NumeroDocumento` | Text | 12 | Sí · **PK** | — | Formulario | `CC` y `CE`: 6 a 12 dígitos. `PA` (pasaporte): 6 a 12 letras o números, en mayúsculas. **Text**, no número: conserva ceros a la izquierda y admite las letras del pasaporte |
 | 3 | `Marca` | Text | 30 | Sí · **PK** | — | Atributo `marca` del componente | `seguros-bolivar` o `jelpit` |
 | 4 | `SubscriberKey` | Text | 50 | Sí | — | Servidor: `TipoDocumento` + `NumeroDocumento` | Relación de envío con el Subscriber Key |
 | 5 | `IdCotizacion` | Text | 36 | Sí | — | Servidor: UUID nuevo por cotización | Es la `reference` del enlace de pago |
@@ -95,7 +95,7 @@ que cortar o rechazar.
   **no deja cambiar la longitud después de crear el campo**, por eso se dejan 18 dígitos de holgura. Los valores
   son enteros en pesos, así que la escala es 0; si la cuenta exigiera decimales, `Decimal(18,2)` funciona igual.
 - **`NumeroDocumento` es `Text`.** Es un identificador, no una cantidad: un número perdería los ceros a la
-  izquierda y no admitiría letras.
+  izquierda y no admitiría las letras de los pasaportes (ver [punto 9](#9-supuestos-y-preguntas-abiertas)).
 - **`Celular` es `Phone`**: SFMC acepta hasta 15 dígitos y quita cualquier carácter que no sea dígito. Se guarda
   en formato nacional de 10 dígitos; si se usa MobileConnect para SMS, hay que agregar el indicativo `57` al
   enviar.
@@ -306,7 +306,7 @@ campo que no esté en esta tabla.
 | Nombres | `nombres` | `Nombres` | Obligatorio · solo letras y espacios · máx. 100 | Espacios simples, tildes en forma compuesta (NFC) |
 | Apellidos | `apellidos` | `Apellidos` | Obligatorio · solo letras y espacios · máx. 100 | Ídem |
 | Tipo de documento | `tipoDocumento` | `TipoDocumento` | Obligatorio · `CC`, `CE` o `PA` | Mayúsculas |
-| Número de documento | `numeroDocumento` | `NumeroDocumento` | Obligatorio · 6 a 12 dígitos | Quita puntos y espacios (`1.010.101.010` → `1010101010`) |
+| Número de documento | `numeroDocumento` | `NumeroDocumento` | Obligatorio · `CC` y `CE`: 6 a 12 dígitos · `PA`: 6 a 12 letras (A–Z) o números. El formulario solo deja escribir lo que admite el tipo elegido | Quita puntos y espacios (`1.010.101.010` → `1010101010`); el pasaporte pasa a mayúsculas (`ab123456` → `AB123456`) |
 | Correo electrónico | `correo` | `Correo` | Obligatorio · formato de correo · máx. 254 | Minúsculas, sin espacios |
 | Celular | `celular` | `Celular` | Obligatorio · 10 dígitos que empiezan por 3 | Quita espacios, guiones, paréntesis y `+57` |
 | Ciudad | `ciudad` | `Ciudad` | Obligatorio · una ciudad de la lista | Nombre oficial (acepta sin tildes o el código DANE) |
@@ -375,7 +375,7 @@ En Contact Builder (o Email Studio) › *Data Extensions* › *Create* › *Stan
 | Tema | Supuesto mientras la empresa responde |
 | --- | --- |
 | Lista de ciudades | No viene en el paquete. Se usan las 32 capitales y las principales ciudades de sus áreas metropolitanas, con su código DANE, verificado contra la DIVIPOLA publicada en datos.gov.co ([`ciudades.js`](../src/shared/ciudades.js)). |
-| Pasaporte | La regla dice «6 a 12 dígitos» para todos los tipos. Se aplica igual al pasaporte, aunque los reales llevan letras; el campo es `Text` para poder cambiarlo sin migrar la DE. |
+| Pasaporte | **Decidido.** La regla del paquete dice «6 a 12 dígitos» para todos los tipos, pero los pasaportes reales combinan letras y números (el estándar de la OACI para pasaportes de lectura mecánica, Doc 9303, usa A–Z y 0–9); con esa regla, una persona extranjera no podría cotizar. El pasaporte acepta **6 a 12 letras o números** (se guardan en mayúsculas, para que `ab123456` y `AB123456` sean la misma llave primaria); la cédula y la cédula de extranjería siguen con 6 a 12 dígitos. Como `NumeroDocumento` ya era `Text(12)`, la DE no cambia. **Pregunta:** ¿confirman el formato del pasaporte? |
 | Subscriber Key | Tipo + número de documento. Si hay un estándar interno (ID de CRM), se cambia solo el cálculo. |
 | Política de datos | Se enlaza la política que publica cada sitio oficial: la de Seguros Bolívar (enero de 2024, cubre a Compañía de Seguros Bolívar S.A., Seguros Comerciales Bolívar S.A. y Capitalizadora Bolívar S.A.) y, para Jelpit, la de Banco Davivienda S.A. La versión `2026-12-v1` es interna. **Pregunta:** ¿qué sociedad es la responsable en cada cotizador y cuál es la versión vigente del texto de autorización? |
 | Retención | 180 días desde el primer contacto, ajustable a la política de la empresa. |

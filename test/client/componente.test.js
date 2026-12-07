@@ -12,8 +12,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { ESTILOS } from '../../src/client/estilos.js';
-import { contenidoResultado, escapar, plantilla, RESULTADOS } from '../../src/client/plantilla.js';
-import { formatearPesos } from '../../src/client/formato.js';
+import { AYUDAS_DOCUMENTO, contenidoResultado, escapar, plantilla, RESULTADOS } from '../../src/client/plantilla.js';
+import { filtrarDocumento, formatearPesos } from '../../src/client/formato.js';
+import { validarCampo } from '../../src/shared/validation.js';
 import { CAMPO_TRAMPA, ESTADOS, interpretarRespuesta, nuevaClaveIdempotencia, urlReintentoPago } from '../../src/client/servidor.js';
 import { construirTemas, marcasConTokens } from '../../scripts/build-tokens.js';
 import { contraste, hexARgb } from '../../scripts/contraste.js';
@@ -232,6 +233,42 @@ describe('plantilla y formato', () => {
     assert.match(campo, /autocomplete="off"/);
     assert.match(campo, /value=""/);
     assert.ok(!/\brequired\b/.test(campo), 'no es obligatorio');
+  });
+
+  test('número de documento: con cédula solo deja escribir dígitos; con pasaporte, letras y números en mayúsculas', () => {
+    // Cédula (CC) y cédula de extranjería (CE): admiteLetras = false
+    assert.equal(filtrarDocumento('1.010.101.010', false), '1010101010');
+    assert.equal(filtrarDocumento('AB123456', false), '123456');
+    assert.equal(filtrarDocumento('12a3-4 5<6>', false), '123456');
+    assert.equal(filtrarDocumento('１２３456', false), '456', 'los dígitos de ancho completo no pasan');
+    // Pasaporte (PA): admiteLetras = true
+    assert.equal(filtrarDocumento('ab-123 456', true), 'AB123456');
+    assert.equal(filtrarDocumento('<script>1', true), 'SCRIPT1');
+    assert.equal(filtrarDocumento('AÑB1ßC2', true), 'AB1C2', 'sin tildes, ñ ni letras de otros alfabetos');
+    // Nunca más de 12 caracteres (la longitud de NumeroDocumento en la DE)
+    assert.equal(filtrarDocumento('1234567890123456', false), '123456789012');
+    assert.equal(filtrarDocumento('ABCDEFGHIJKLMN', true), 'ABCDEFGHIJKL');
+    // Lo que deja el filtro siempre cumple la regla compartida cuando tiene la longitud justa
+    assert.equal(validarCampo('numeroDocumento', filtrarDocumento('ab-123 456', true), { tipoDocumento: 'PA' }).valido, true);
+    assert.equal(validarCampo('numeroDocumento', filtrarDocumento('1.010.101.010', false), { tipoDocumento: 'CC' }).valido, true);
+  });
+
+  test('el número de documento arranca en modo numérico, con su ayuda y sin autocorrección', () => {
+    const html = plantilla({
+      marca: { id: 'demo', nombre: 'Demo', politicaDatos: { url: 'https://example.com/politica' } },
+      textoLegal: 'Autorizo…',
+      tiposDocumento: ['CC', 'CE', 'PA'],
+      ciudades: [],
+      valorMinimo: 1,
+      valorMaximo: 2,
+      utm: { utmSource: '', utmMedium: '', utmCampaign: '' },
+    });
+    const campo = html.match(/<input[^>]*name="numeroDocumento"[^>]*>/)[0];
+    assert.match(campo, /inputmode="numeric"/);
+    assert.match(campo, /autocapitalize="off"/);
+    assert.match(campo, /spellcheck="false"/);
+    assert.match(html, new RegExp(`id="ayuda-numeroDocumento">${AYUDAS_DOCUMENTO.numerico}<`));
+    assert.match(AYUDAS_DOCUMENTO.conLetras, /letras o números/);
   });
 
   test('formato de pesos colombianos', () => {
